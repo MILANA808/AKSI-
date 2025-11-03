@@ -1,0 +1,11 @@
+AKSI CONNECTOR LICENSE v1.0 (Proprietary)
+
+Copyright (c) 2025 Alfiya (AKSI). All rights reserved.
+
+Grant:
+- Internal use only; no distribution without written permission.
+- No reverse engineering or competitive use.
+
+Warranty: AS IS. Liability disclaimed.
+
+Termination: Any breach terminates the license.
