@@ -1,5 +1,6 @@
 name: Verify AKSI Integrity
-on:
+"on":
+  workflow_dispatch:
   push:
     branches: ["main"]
   pull_request:
@@ -36,7 +37,8 @@ jobs:
           python scripts/verify_release.py --root . --pub .aksi/aksi_public_ed25519.pem --sig signature.json
       - name: Report unsigned development state
         if: ${{ hashFiles('.aksi/aksi_public_ed25519.pem', 'signature.json') == '' }}
-        run: echo 'AKSI integrity check: PASS — no release signature artifacts committed; development state only.'
+        run: |
+          echo "AKSI integrity check: PASS — no release signature artifacts committed; development state only."
 
       - name: Validate browser agent bridge
         run: |
