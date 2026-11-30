@@ -1,0 +1,24 @@
+name: AKSI Agent Bridge CI
+"on":
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+jobs:
+  verify-agent-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check agent.js
+      - name: Check active backend endpoint
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("agent.js").read_text(encoding="utf-8")
+          assert "https://aksi-backend-4v6n.onrender.com" in source
+          assert "milana-backend.replit.app" not in source
+          print("AKSI agent bridge endpoint: OK")
+          PY
