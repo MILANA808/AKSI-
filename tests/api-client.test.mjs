@@ -142,3 +142,39 @@ test("world page loads API config before its module and preserves the local fall
   assert.match(world, /function requireAxiApi\(\)/);
   assert.match(world, /local world mode remains active/);
 });
+
+test("world project create and get use authenticated endpoints", async () => {
+  const mock = mockFetch(async (url, options) => {
+    if (options.method === "POST") return { body: { ok: true, project: { id: "world-1", version: 1, title: "World" } } };
+    return { body: { ok: true, project: { id: "world-1", version: 1, title: "World", snapshot: { seed: 7 } } } };
+  });
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const created = await api.createWorldProject("session-secret", { title: "World", snapshot: { seed: 7 } });
+  const loaded = await api.getWorldProject("session-secret", created.id);
+  assert.equal(created.version, 1);
+  assert.equal(loaded.snapshot.seed, 7);
+  assert.equal(mock.calls[0].options.method, "POST");
+  assert.equal(mock.calls[0].options.headers.Authorization, "Bearer session-secret");
+  assert.equal(mock.calls[1].url, "https://api.example.test/api/world/projects/world-1");
+});
+
+test("successful world update sends optimistic version and returns incremented version", async () => {
+  const mock = mockFetch(async (_url, options) => {
+    assert.equal(options.method, "PUT");
+    assert.equal(JSON.parse(options.body).expected_version, 3);
+    return { body: { ok: true, project: { id: "world-1", version: 4, title: "Updated" } } };
+  });
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const updated = await api.updateWorldProject("session-secret", "world-1", { expected_version: 3, title: "Updated", snapshot: {} });
+  assert.equal(updated.version, 4);
+});
+
+test("logout revokes the bearer session through the documented GET endpoint", async () => {
+  const mock = mockFetch(async () => ({ body: { ok: true } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const result = await api.logout("session-secret");
+  assert.equal(result.ok, true);
+  assert.equal(mock.calls[0].options.method, "GET");
+  assert.equal(mock.calls[0].options.headers.Authorization, "Bearer session-secret");
+  assert.equal(mock.calls[0].url, "https://api.example.test/api/logout");
+});
