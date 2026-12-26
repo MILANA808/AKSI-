@@ -76,6 +76,7 @@ export function createProceduralPlanet(THREE, options = {}) {
   const radius = clamp(Number(options.radius) || 18, 8, 48);
   const segments = Math.round(clamp(Number(options.segments) || 96, 48, 160));
   const cloudiness = clamp(Number(options.cloudiness ?? 0.62), 0, 1);
+  const weatherIntensity = clamp(Number(options.weatherIntensity ?? 0.35), 0, 1);
   const random = seededRandom(seed || 1);
   const group = new THREE.Group();
   const terrainGeometry = new THREE.SphereGeometry(radius, segments, Math.floor(segments * 0.66));
@@ -139,6 +140,35 @@ export function createProceduralPlanet(THREE, options = {}) {
   );
   clouds.name = "cloud-bands";
   group.add(clouds);
+
+  // Stylized, deterministic storm fronts: a visual weather layer, not a
+  // physically simulated climate model.
+  const stormPositions = [];
+  const stormCount = Math.floor(1500 * weatherIntensity);
+  for (let i = 0; i < stormCount; i += 1) {
+    const y = random() * 2 - 1;
+    const angle = random() * Math.PI * 2;
+    const ring = Math.sqrt(1 - y * y);
+    const x = ring * Math.cos(angle), z = ring * Math.sin(angle);
+    const coverage = fbm3(x * 4.2 + 43, y * 4.2 + 17, z * 4.2 - 29, (seed + 809) | 0);
+    if (coverage > -0.12) {
+      const r = radius * (1.052 + random() * 0.012);
+      stormPositions.push(x * r, y * r, z * r);
+    }
+  }
+  const stormGeometry = new THREE.BufferGeometry();
+  stormGeometry.setAttribute("position", new THREE.Float32BufferAttribute(stormPositions, 3));
+  const stormMaterial = new THREE.PointsMaterial({
+    color: 0x71839a,
+    size: 0.62,
+    transparent: true,
+    opacity: weatherIntensity * 0.22,
+    depthWrite: false,
+    sizeAttenuation: true
+  });
+  const stormFronts = new THREE.Points(stormGeometry, stormMaterial);
+  stormFronts.name = "visual-storm-fronts";
+  group.add(stormFronts);
 
   const treeGeometry = new THREE.ConeGeometry(0.12, 0.62, 5);
   const treeMaterial = new THREE.MeshStandardMaterial({ color: 0x2e6846, roughness: 0.94 });
@@ -204,6 +234,7 @@ export function createProceduralPlanet(THREE, options = {}) {
       vertices: positions.count,
       landRatio,
       cloudPoints: cloudPositions.length / 3,
+      stormPoints: stormPositions.length / 3,
       treeInstances: treeCount,
       cityLights: cityPositions.length / 3
     },
@@ -211,6 +242,8 @@ export function createProceduralPlanet(THREE, options = {}) {
       const speed = clamp(Number(motion), 0, 1);
       group.rotation.y = timeSeconds * 0.012 * speed;
       clouds.rotation.y = -timeSeconds * 0.019 * speed;
+      stormFronts.rotation.y = timeSeconds * 0.008 * speed;
+      stormMaterial.opacity = weatherIntensity * (0.16 + 0.06 * (0.5 + 0.5 * Math.sin(timeSeconds * 0.21)));
       moonOrbit.rotation.y = timeSeconds * 0.032 * speed;
     },
     dispose() {
