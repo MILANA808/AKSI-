@@ -60,3 +60,10 @@ test("AXI home and planet lab link to the solar system lab", () => {
   assert.match(home, /systemLab'\)\.onclick/);
   assert.match(planet, /href="\.\/system\.html"/);
 });
+
+test("selected body remains centered while the simulation moves", () => {
+  assert.match(page, /followSelected=true/);
+  assert.match(page, /controls\.addEventListener\("start",\(\)=>\{followSelected=false\}\)/);
+  assert.match(page, /camera\.position\.add\(shift\);controls\.target\.copy\(target\)/);
+  assert.match(page, /<button class="btn secondary" id="focus">ФОКУС<\/button>/);
+});
