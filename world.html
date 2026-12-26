@@ -18,7 +18,7 @@
 select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;border-radius:8px;padding:10px;font:11px Manrope}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.btn{border:1px solid #7be9ff50;border-radius:9px;background:linear-gradient(120deg,#17405a,#28234e);color:#f1fbff;padding:11px 9px;font:600 10px Manrope;letter-spacing:.04em;cursor:pointer;transition:.2s}.btn:hover{filter:brightness(1.35);transform:translateY(-1px);box-shadow:0 0 22px #62dfff30}.btn.secondary{background:#ffffff08;border-color:var(--line);color:#b9c6df}.btn.wide{grid-column:1/-1}
 .events{position:fixed;z-index:3;left:30px;bottom:26px;width:min(350px,calc(100vw - 60px));padding:14px 16px;border-left:1px solid #76eaff80;background:linear-gradient(90deg,#0a1428c9,transparent);pointer-events:none}.events-title{font:9px 'DM Mono';letter-spacing:.2em;color:#78e8ff;margin-bottom:9px}.event-line{font:10px 'DM Mono';color:#a7b5d0;line-height:1.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.event-line:before{content:'› ';color:#7deaff}
-.footer{position:fixed;z-index:3;right:30px;bottom:28px;text-align:right;color:#697795;font:9px 'DM Mono';letter-spacing:.1em;pointer-events:none}.hint{margin-top:6px;color:#9aa8c2}
+.footer{position:fixed;z-index:3;right:30px;bottom:28px;text-align:right;color:#697795;font:9px 'DM Mono';letter-spacing:.1em;pointer-events:none}.hint{margin-top:6px;color:#9aa8c2}.account-panel{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.account-panel summary{cursor:pointer;font:10px "DM Mono";letter-spacing:.12em;color:var(--cyan)}.account-panel input{width:100%;margin-top:8px;background:#0c1326;border:1px solid var(--line);border-radius:7px;color:#eaf4ff;padding:9px;font:11px Manrope}.account-panel .actions{margin-top:10px}.account-status{font:9px "DM Mono";line-height:1.6;color:#9db0ce;margin-top:8px;overflow-wrap:anywhere}.account-panel select{margin-top:8px}
 .toast{position:fixed;z-index:8;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;padding:10px 16px;background:#101b31;border:1px solid var(--line);border-radius:30px;color:#dffaff;font:10px 'DM Mono';transition:.3s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:700px){.top{padding:16px}.left{top:88px;left:18px}.left h1{font-size:37px}.intro{max-width:220px;font-size:10px}.panel{top:auto;bottom:105px;right:14px;width:220px;padding:13px}.panel-head{margin-bottom:8px}.field{margin:9px 0}.events{left:18px;bottom:20px;width:calc(100vw - 270px);min-width:140px;padding:9px}.event-line{font-size:8px}.footer{display:none}.actions{gap:5px;margin-top:10px}.btn{padding:9px 5px;font-size:9px}}
 </style>
@@ -32,14 +32,46 @@ select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;
 <div class="field"><label for="density">Плотность частиц <output id="densityOut">72 000</output></label><input id="density" type="range" min="12000" max="120000" step="4000" value="72000"></div>
 <div class="field"><label for="motion">Динамика <output id="motionOut">65%</output></label><input id="motion" type="range" min="0" max="100" value="65"></div>
 <div class="field"><label for="glow">Свечение <output id="glowOut">80%</output></label><input id="glow" type="range" min="10" max="100" value="80"></div>
-<div class="actions"><button class="btn wide" id="generate">✦ СОЗДАТЬ МИР</button><button class="btn secondary" id="cinema">КИНОРЕЖИМ</button><button class="btn secondary" id="snapshot">PNG-КАДР</button><button class="btn secondary" id="saveWorld">СОХРАНИТЬ МИР</button><button class="btn secondary" id="loadWorld">ЗАГРУЗИТЬ</button><button class="btn secondary" id="exportWorld">ЭКСПОРТ JSON</button></div><div class="field"><label for="worldLibrary">Моя библиотека <output id="libraryCount">0</output></label><select id="worldLibrary"><option value="">Локально сохранённых миров пока нет</option></select></div><div class="hint" style="font-size:9px;line-height:1.6;color:#8290ad">Миры сохраняются в браузере этого устройства. Экспорт JSON позволяет перенести их вручную.</div>
+<div class="actions"><button class="btn wide" id="generate">✦ СОЗДАТЬ МИР</button><button class="btn secondary" id="cinema">КИНОРЕЖИМ</button><button class="btn secondary" id="snapshot">PNG-КАДР</button><button class="btn secondary" id="saveWorld">СОХРАНИТЬ МИР</button><button class="btn secondary" id="loadWorld">ЗАГРУЗИТЬ</button><button class="btn secondary" id="exportWorld">ЭКСПОРТ JSON</button></div><div class="field"><label for="worldLibrary">Моя библиотека <output id="libraryCount">0</output></label><select id="worldLibrary"><option value="">Локально сохранённых миров пока нет</option></select></div><div class="hint" style="font-size:9px;line-height:1.6;color:#8290ad">Локальная библиотека этого браузера. Экспорт JSON позволяет перенести миры вручную.</div>
+<details class="account-panel">
+<summary>АККАУНТ И СЕРВЕРНЫЕ МИРЫ</summary>
+<input id="accountUsername" autocomplete="username" placeholder="Логин">
+<input id="accountPassword" type="password" autocomplete="current-password" placeholder="Пароль (от 6 символов)">
+<input id="accountEmail" type="email" autocomplete="email" placeholder="Email (только при регистрации)">
+<div class="actions">
+<button class="btn" id="accountLogin">ВОЙТИ</button>
+<button class="btn secondary" id="accountRegister">РЕГИСТРАЦИЯ</button>
+<button class="btn secondary wide" id="accountLogout">ВЫЙТИ ИЗ АККАУНТА</button>
+</div>
+<div id="accountStatus" class="account-status">Не выполнен вход. Сессионный токен хранится только в памяти текущей страницы.</div>
+<select id="remoteWorldLibrary"><option value="">Войдите, чтобы увидеть серверные миры</option></select>
+<div class="actions">
+<button class="btn wide" id="saveRemoteWorld">СОХРАНИТЬ В АККАУНТ</button>
+<button class="btn secondary" id="loadRemoteWorld">ЗАГРУЗИТЬ МИР</button>
+<button class="btn secondary" id="refreshRemoteWorlds">ОБНОВИТЬ СПИСОК</button>
+</div>
+<input id="restoreVersion" type="number" min="1" step="1" placeholder="Номер старой версии">
+<button class="btn secondary wide" id="restoreRemoteVersion">ЗАГРУЗИТЬ ВЕРСИЮ</button>
+<div class="account-status">Серверная история зависит от постоянства базы на хостинге. До подтверждения persistent storage не считай её гарантированно сохранной между развёртываниями.</div>
+</details>
 </aside>
 <section class="events"><div class="events-title">SIMULATION EVENT STREAM</div><div class="event-line" id="event1">Синхронизация звёздного поля...</div><div class="event-line" id="event2">Инициализация пространственной сетки...</div><div class="event-line" id="event3">Ожидание рождения события...</div></section>
 <div class="footer">REALTIME PARTICLE FIELD <div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM</div></div><div class="toast" id="toast"></div>
+<script src="./config.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { createWorldProjectStore } from './world-projects.mjs';
+import { createAxiApiClient, createSessionRevocationQueue } from './api-client.mjs';
+let axiApi=null;
+try{axiApi=createAxiApiClient({baseUrl:window.AXI_CONFIG?.apiBase})}
+catch(error){console.warn('AXI account API is unavailable; local world mode remains active.',error)}
+function requireAxiApi(){if(!axiApi)throw new Error('Серверный API не настроен или недоступен. Локальный режим продолжает работать.');return axiApi}
+let bearerToken=null,accountUser=null,remoteProject=null;
+const sessionRevocations=createSessionRevocationQueue(token=>requireAxiApi().logout(token));
+let remoteSelectionGeneration=0,remoteListGeneration=0,remoteSelectionPending=false;
+let authRequestGeneration=0,remoteSaveInFlight=false;
+function selectionStillCurrent(token,generation,id){return bearerToken===token&&remoteSelectionGeneration===generation&&document.getElementById('remoteWorldLibrary').value===id;}
 const worldProjectStore=createWorldProjectStore(window.localStorage);
 const root=document.getElementById('universe');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050711);scene.fog=new THREE.FogExp2(0x050711,.012);
@@ -87,6 +119,181 @@ function downloadJson(filename,value){const blob=new Blob([JSON.stringify(value,
 document.getElementById('saveWorld').onclick=()=>{const suggested=currentWorldName==='Без названия'?'Мир AXI '+String(worldCount).padStart(3,'0'):currentWorldName;const name=window.prompt('Название этого мира',suggested);if(name===null)return;try{const saved=worldProjectStore.save(currentConfig(name));currentWorldName=saved.name;refreshLibrary();document.getElementById('worldLibrary').value=saved.id;pushEvent('Сохранён локальный проект: '+saved.name);toast('Мир сохранён в библиотеке этого браузера')}catch(error){toast('Не удалось сохранить: '+error.message)}};
 document.getElementById('loadWorld').onclick=()=>{const id=document.getElementById('worldLibrary').value;if(!id){toast('Сначала выбери сохранённый мир');return}try{const project=worldProjectStore.get(id);if(!project){toast('Сохранённый мир не найден');refreshLibrary();return}buildWorld(project);currentWorldName=project.name;pushEvent('Загружен проект: '+project.name);toast('Мир восстановлен из локальной библиотеки')}catch(error){toast('Ошибка загрузки: '+error.message)}};
 document.getElementById('exportWorld').onclick=()=>downloadJson('axi-world-'+seed+'.json',{format:'AXI_WORLD',version:1,world:currentConfig()});
+
+function setAccountStatus(message){document.getElementById('accountStatus').textContent=message}
+if(!axiApi)setAccountStatus('Серверный API не настроен. Локальная вселенная и локальная библиотека продолжают работать.');
+function accountCredentials(){return {username:document.getElementById('accountUsername').value,password:document.getElementById('accountPassword').value}}
+function beginAuthenticationRequest(){
+ const previousToken=bearerToken;
+ const request=++authRequestGeneration;
+ bearerToken=null;accountUser=null;remoteProject=null;
+ remoteSelectionGeneration+=1;remoteListGeneration+=1;remoteSelectionPending=false;
+ document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Выполняю вход…',''));
+ document.getElementById('saveRemoteWorld').disabled=true;
+ if(previousToken){sessionRevocations.enqueue(previousToken);void sessionRevocations.retry();}
+ return request;
+}
+async function refreshRemoteLibrary(){
+ if(!bearerToken)throw new Error('Сначала войди в аккаунт');
+ const request=++remoteListGeneration;
+ const projects=await requireAxiApi().listWorldProjects(bearerToken);
+ if(request!==remoteListGeneration)return;
+ const select=document.getElementById('remoteWorldLibrary');
+ const selectedId=select.value;
+ select.replaceChildren();
+ if(!projects.length){const option=document.createElement('option');option.value='';option.textContent='На сервере пока нет миров';select.append(option)}
+ else for(const project of projects){const option=document.createElement('option');option.value=project.id;option.textContent=project.title+' · v'+project.version;select.append(option)}
+ const preferredId=remoteProject?.id||selectedId;
+ select.value=projects.some(project=>project.id===preferredId)?preferredId:'';
+ if(remoteProject&&!projects.some(project=>project.id===remoteProject.id))remoteProject=null;
+}
+async function revokeSupersededAuthentication(result){
+ if(!result?.token)return;
+ sessionRevocations.enqueue(result.token);
+ const outcome=await sessionRevocations.retry();
+ if(outcome.remaining)console.warn('Some superseded sessions remain pending revocation:',outcome.remaining);
+}
+async function establishAccount(result,requestGeneration){
+ if(requestGeneration!==authRequestGeneration)return false;
+ bearerToken=result.token;accountUser=result.user;remoteProject=null;remoteSelectionGeneration+=1;remoteSelectionPending=false;document.getElementById("saveRemoteWorld").disabled=remoteSaveInFlight;
+ document.getElementById('accountPassword').value='';
+ document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Загружаю серверные миры…',''));
+ setAccountStatus('Вход выполнен: '+(accountUser.username||accountUser.id)+'. Токен действует только в памяти этой вкладки.');
+ try{await refreshRemoteLibrary()}catch(error){if(requestGeneration===authRequestGeneration&&bearerToken===result.token)setAccountStatus('Вход выполнен, но список миров не загрузился: '+error.message)}
+ const revocation=await sessionRevocations.retry();
+ if(revocation.remaining&&requestGeneration===authRequestGeneration&&bearerToken===result.token)setAccountStatus('Вход выполнен. Предыдущую серверную сессию пока не удалось отозвать; нажми «Выйти из аккаунта», чтобы повторить попытку.');
+ return requestGeneration===authRequestGeneration&&bearerToken===result.token;
+}
+document.getElementById('accountLogin').onclick=async()=>{
+ const request=beginAuthenticationRequest();
+ try{
+  const result=await requireAxiApi().login(accountCredentials());
+  if(request!==authRequestGeneration){await revokeSupersededAuthentication(result);return}
+  if(await establishAccount(result,request))toast('Вход выполнен');
+ }catch(error){if(request===authRequestGeneration){setAccountStatus('Ошибка входа: '+error.message);toast('Не удалось войти')}}
+};
+document.getElementById('accountRegister').onclick=async()=>{
+ const request=beginAuthenticationRequest();
+ try{
+  const credentials=accountCredentials();
+  const result=await requireAxiApi().register({...credentials,email:document.getElementById('accountEmail').value});
+  if(request!==authRequestGeneration){await revokeSupersededAuthentication(result);return}
+  if(await establishAccount(result,request))toast('Аккаунт создан');
+ }catch(error){if(request===authRequestGeneration){setAccountStatus('Ошибка регистрации: '+error.message);toast('Не удалось зарегистрироваться')}}
+};
+document.getElementById('accountLogout').onclick=async()=>{
+ authRequestGeneration+=1;
+ const token=bearerToken;
+ bearerToken=null;accountUser=null;remoteProject=null;remoteSelectionGeneration+=1;remoteListGeneration+=1;remoteSelectionPending=false;
+ document.getElementById("saveRemoteWorld").disabled=remoteSaveInFlight;
+ document.getElementById('accountPassword').value='';
+ document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Войдите, чтобы увидеть серверные миры',''));
+ if(token)sessionRevocations.enqueue(token);
+ if(!axiApi){setAccountStatus('Локальный выход выполнен. Серверный отзыв недоступен без API.');return}
+ setAccountStatus('Локальный выход выполнен; проверяю отзыв серверных сессий…');
+ const outcome=await sessionRevocations.retry();
+ if(outcome.remaining)setAccountStatus('Локальный выход выполнен, но отзыв '+outcome.remaining+' серверных сессий не подтверждён. Токены оставлены в памяти для повторной попытки; нажми «Выйти из аккаунта» ещё раз.');
+ else setAccountStatus('Выход выполнен. Все ожидавшие отзыва серверные сессии подтверждены.');
+};
+document.getElementById('remoteWorldLibrary').onchange=async()=>{
+ const select=document.getElementById('remoteWorldLibrary');
+ const id=select.value;
+ const request=++remoteSelectionGeneration;
+ remoteProject=null;
+ remoteSelectionPending=Boolean(id&&bearerToken);
+ document.getElementById('saveRemoteWorld').disabled=remoteSelectionPending||remoteSaveInFlight;
+ if(!id||!bearerToken){remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=remoteSaveInFlight;return}
+ try{
+  const selected=await requireAxiApi().getWorldProject(bearerToken,id);
+  if(request!==remoteSelectionGeneration||select.value!==id)return;
+  remoteProject=selected;remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=remoteSaveInFlight;
+  setAccountStatus('Выбран '+selected.title+' · версия '+selected.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».');
+ }catch(error){
+  if(request!==remoteSelectionGeneration||select.value!==id)return;
+  remoteProject=null;remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=remoteSaveInFlight;
+  setAccountStatus('Не удалось выбрать проект: '+error.message);
+ }
+};
+document.getElementById('refreshRemoteWorlds').onclick=async()=>{
+ try{await refreshRemoteLibrary();setAccountStatus('Список серверных миров обновлён для '+(accountUser?.username||'аккаунта'))}
+ catch(error){setAccountStatus('Не удалось обновить список: '+error.message)}
+};
+document.getElementById('saveRemoteWorld').onclick=async()=>{
+ if(remoteSaveInFlight)return;
+ remoteSaveInFlight=true;
+ const saveButton=document.getElementById('saveRemoteWorld');saveButton.disabled=true;
+ let tokenAtStart=null,generationAtStart=null,selectedId="";
+ try{
+  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
+  tokenAtStart=bearerToken;
+  const select=document.getElementById('remoteWorldLibrary');
+  selectedId=select.value;generationAtStart=remoteSelectionGeneration;
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const projectAtStart=remoteProject;
+  if(selectedId&&(!projectAtStart||projectAtStart.id!==selectedId))throw new Error('Выбранный проект ещё не подтверждён. Выбери его снова и дождись загрузки.');
+  const title=currentWorldName==='Без названия'?'Мир AXI '+String(worldCount).padStart(3,'0'):currentWorldName;
+  const payload={title,description:'AXI Living Universe world',snapshot:currentConfig(title)};
+  const savedProject=projectAtStart
+   ?await requireAxiApi().updateWorldProject(tokenAtStart,projectAtStart.id,{...payload,expected_version:projectAtStart.version})
+   :await requireAxiApi().createWorldProject(tokenAtStart,payload);
+  if(selectionStillCurrent(tokenAtStart,generationAtStart,selectedId)){
+   remoteProject=savedProject;currentWorldName=savedProject.title;
+  }
+  let refreshError=null;
+  if(bearerToken===tokenAtStart){
+   try{await refreshRemoteLibrary()}catch(error){refreshError=error}
+  }
+  if(selectionStillCurrent(tokenAtStart,generationAtStart,selectedId)){
+   setAccountStatus('Сохранено на сервере: '+savedProject.title+' · версия '+savedProject.version+'.'+(refreshError?' Список не обновлён: '+refreshError.message:''));
+  }else toast('Предыдущий проект сохранён; текущий выбор не изменён.');
+  toast('Серверная версия сохранена');
+ }catch(error){
+  if(tokenAtStart===null||selectionStillCurrent(tokenAtStart,generationAtStart,selectedId))setAccountStatus('Сохранение не выполнено: '+error.message);
+  toast(error.message);
+ }
+ finally{remoteSaveInFlight=false;saveButton.disabled=remoteSelectionPending;}
+};
+document.getElementById('loadRemoteWorld').onclick=async()=>{
+ let tokenAtStart=null,generationAtStart=null,selectedId="";
+ try{
+  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
+  tokenAtStart=bearerToken;
+  const select=document.getElementById('remoteWorldLibrary');
+  selectedId=select.value;generationAtStart=remoteSelectionGeneration;
+  if(!selectedId)throw new Error('Выбери серверный мир');
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const project=remoteProject?.id===selectedId?remoteProject:await requireAxiApi().getWorldProject(tokenAtStart,selectedId);
+  if(!selectionStillCurrent(tokenAtStart,generationAtStart,selectedId))throw new Error('Выбор проекта изменился во время загрузки. Повтори загрузку.');
+  remoteProject=project;
+  buildWorld({...project.snapshot,name:project.title});currentWorldName=project.title;
+  setAccountStatus('Загружен '+project.title+' · версия '+project.version+'.');
+  toast('Серверный мир загружен');
+ }catch(error){
+  if(tokenAtStart===null||selectionStillCurrent(tokenAtStart,generationAtStart,selectedId))setAccountStatus('Загрузка не выполнена: '+error.message);
+  toast(error.message);
+ }
+};
+document.getElementById('restoreRemoteVersion').onclick=async()=>{
+ let tokenAtStart=null,generationAtStart=null,selectedId="";
+ try{
+  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
+  tokenAtStart=bearerToken;
+  const select=document.getElementById('remoteWorldLibrary');
+  selectedId=select.value;generationAtStart=remoteSelectionGeneration;
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const projectAtStart=remoteProject;
+  if(!projectAtStart||projectAtStart.id!==selectedId)throw new Error('Сначала выбери и дождись загрузки серверного мира');
+  const version=Number(document.getElementById('restoreVersion').value);
+  const historical=await requireAxiApi().getWorldProjectVersion(tokenAtStart,projectAtStart.id,version);
+  if(!selectionStillCurrent(tokenAtStart,generationAtStart,selectedId)||remoteProject?.id!==projectAtStart.id)throw new Error('Выбор аккаунта или проекта изменился во время восстановления. Повтори операцию.');
+  buildWorld({...historical.snapshot,name:projectAtStart.title});currentWorldName=projectAtStart.title;
+  setAccountStatus('Загружен снимок версии '+version+'. Это не перезаписало историю; нажми «Сохранить в аккаунт», чтобы создать новую версию на её основе.');
+  toast('Исторический снимок загружен');
+ }catch(error){
+  if(tokenAtStart===null||selectionStillCurrent(tokenAtStart,generationAtStart,selectedId))setAccountStatus('Восстановление не выполнено: '+error.message);
+  toast(error.message);
+ }
+};
 document.getElementById('generate').onclick=buildWorld;
 document.getElementById('density').oninput=e=>document.getElementById('densityOut').textContent=Number(e.target.value).toLocaleString('ru-RU');
 document.getElementById('motion').oninput=e=>document.getElementById('motionOut').textContent=e.target.value+'%';
