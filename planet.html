@@ -119,13 +119,23 @@ function generate() {
   planet = createProceduralPlanet(THREE, { seed: currentSeed, radius: 18, segments: 112, cloudiness: currentCloudiness });
   scene.add(planet.group);
   const s = planet.stats;
-  document.getElementById("stats").innerHTML =
-    "SEED <strong>" + s.seed + "</strong><br>" +
-    "MESH VERTICES <strong>" + s.vertices.toLocaleString("ru-RU") + "</strong><br>" +
-    "LAND COVERAGE <strong>" + (s.landRatio * 100).toFixed(1) + "%</strong><br>" +
-    "CLOUD POINTS <strong>" + s.cloudPoints.toLocaleString("ru-RU") + "</strong><br>" +
-    "FOREST INSTANCES <strong>" + s.treeInstances + "</strong><br>" +
-    "SETTLEMENT LIGHTS <strong>" + s.cityLights + "</strong>";
+  const statsNode = document.getElementById("stats");
+  const rows = [
+    ["SEED", String(s.seed)],
+    ["MESH VERTICES", s.vertices.toLocaleString("ru-RU")],
+    ["LAND COVERAGE", (s.landRatio * 100).toFixed(1) + "%"],
+    ["CLOUD POINTS", s.cloudPoints.toLocaleString("ru-RU")],
+    ["FOREST INSTANCES", String(s.treeInstances)],
+    ["SETTLEMENT LIGHTS", String(s.cityLights)]
+  ];
+  statsNode.replaceChildren();
+  rows.forEach(([label, value], index) => {
+    if (index) statsNode.append(document.createElement("br"));
+    statsNode.append(document.createTextNode(label + " "));
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+    statsNode.append(strong);
+  });
   updateDaylight();
 }
 
