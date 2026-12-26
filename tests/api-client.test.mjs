@@ -207,3 +207,32 @@ test("historical restore checks account and selection before applying the snapsh
   assert.ok(guard >= 0 && apply > guard, "the snapshot must not be applied before the selection guard");
   assert.match(restoreHandler, /remoteProject\?\.id!==projectAtStart\.id/);
 });
+
+test("login and registration discard superseded authentication responses", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  assert.match(world, /let authRequestGeneration=0/);
+  assert.match(world, /if\(request!==authRequestGeneration\)return/);
+  assert.match(world, /async function establishAccount\(result,requestGeneration\)/);
+  assert.match(world, /if\(requestGeneration!==authRequestGeneration\)return false/);
+});
+
+test("remote save is serialized to prevent duplicate project creation", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("document.getElementById('saveRemoteWorld').onclick=async()=>{");
+  const end = world.indexOf("document.getElementById('loadRemoteWorld').onclick=async()=>{", start);
+  const saveHandler = world.slice(start, end);
+  assert.match(saveHandler, /if\(remoteSaveInFlight\)return/);
+  assert.match(saveHandler, /remoteSaveInFlight=true/);
+  assert.match(saveHandler, /finally\{remoteSaveInFlight=false/);
+});
+
+test("logout clears the remote library before awaiting server revocation", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("document.getElementById('accountLogout').onclick=async()=>{");
+  const end = world.indexOf("document.getElementById('remoteWorldLibrary').onchange=async()=>{", start);
+  const logoutHandler = world.slice(start, end);
+  const clear = logoutHandler.indexOf("remoteWorldLibrary').replaceChildren");
+  const revoke = logoutHandler.indexOf("await requireAxiApi().logout(token)");
+  assert.ok(clear >= 0 && revoke > clear, "the project list must be cleared before network logout");
+  assert.match(logoutHandler, /authRequestGeneration\+=1/);
+});
