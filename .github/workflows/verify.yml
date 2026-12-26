@@ -52,5 +52,7 @@ jobs:
           assert "aksi-backend-4v6n.onrender.com" not in source
           print("AKSI frontend and agent bridge share the configured API origin: OK")
           PY
-      - name: Test browser API adapter
+      - name: Check browser modules
+        run: node --check world-projects.mjs && node --check api-client.mjs
+      - name: Test browser modules
         run: node --test tests/*.test.mjs
