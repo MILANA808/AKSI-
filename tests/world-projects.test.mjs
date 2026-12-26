@@ -17,6 +17,7 @@ test("world library saves, lists, restores and removes local projects", () => {
   const store=createWorldProjectStore(memoryStorage());
   const saved=store.save({name:"Туманная долина",mode:"nebula",density:72000,motion:65,glow:80,seed:42});
   assert.equal(store.list().length,1);
+  assert.equal(store.list()[0].id,saved.id);
   assert.equal(store.get(saved.id).seed,42);
   assert.equal(store.remove(saved.id),0);
   assert.equal(store.list().length,0);
