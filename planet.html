@@ -148,9 +148,11 @@ function generate() {
 
 document.getElementById("generate").addEventListener("click", generate);
 document.getElementById("clouds").addEventListener("input", event => {
+  currentCloudiness = Number(event.target.value) / 100;
   document.getElementById("cloudsOut").textContent = event.target.value + "%";
 });
 document.getElementById("weather").addEventListener("input", event => {
+  currentWeatherIntensity = Number(event.target.value) / 100;
   document.getElementById("weatherOut").textContent = event.target.value + "%";
 });
 document.getElementById("time").addEventListener("input", updateDaylight);
