@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createAxiApiClient, normalizeApiBase, AxiApiError } from "../api-client.mjs";
+import { createAxiApiClient, normalizeApiBase, AxiApiError, createSessionRevocationQueue } from "../api-client.mjs";
 
 const response = (status, value) => ({
   ok: status >= 200 && status < 300,
@@ -245,7 +245,8 @@ test("starting a new authentication request invalidates the prior account sessio
   assert.match(begin, /const request=\+\+authRequestGeneration/);
   assert.match(begin, /bearerToken=null;accountUser=null;remoteProject=null/);
   assert.ok(begin.includes("remoteWorldLibrary').replaceChildren"));
-  assert.match(begin, /logout\(previousToken\)\.catch/);
+  assert.match(begin, /sessionRevocations\.enqueue\(previousToken\)/);
+  assert.match(begin, /sessionRevocations\.retry\(\)/);
 });
 
 test("superseded login and registration responses revoke their issued session tokens", () => {
@@ -257,4 +258,50 @@ test("superseded login and registration responses revoke their issued session to
   const register = world.slice(world.indexOf("document.getElementById('accountRegister').onclick"), world.indexOf("document.getElementById('accountLogout').onclick"));
   assert.match(login, /revokeSupersededAuthentication/);
   assert.match(register, /revokeSupersededAuthentication/);
+});
+
+test("failed prior-session revocations remain queued and can be retried", async () => {
+  let shouldFail = true;
+  const revoked = [];
+  const queue = createSessionRevocationQueue(async token => {
+    if (shouldFail) throw new Error("temporary network failure");
+    revoked.push(token);
+  });
+  assert.equal(queue.enqueue("old-session"), 1);
+  assert.deepEqual(await queue.retry(), { attempted: 1, remaining: 1 });
+  assert.equal(queue.size, 1);
+  shouldFail = false;
+  assert.deepEqual(await queue.retry(), { attempted: 1, remaining: 0 });
+  assert.equal(queue.size, 0);
+  assert.deepEqual(revoked, ["old-session"]);
+});
+
+test("session revocation queue coalesces concurrent retries", async () => {
+  let release;
+  let calls = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  const queue = createSessionRevocationQueue(async () => { calls += 1; await gate; });
+  queue.enqueue("session-a");
+  const first = queue.retry();
+  const second = queue.retry();
+  assert.equal(first, second);
+  release();
+  assert.deepEqual(await first, { attempted: 1, remaining: 0 });
+  assert.equal(calls, 1);
+});
+
+test("authentication replacement keeps failed revocation tokens available to logout", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("function beginAuthenticationRequest(){");
+  const end = world.indexOf("async function refreshRemoteLibrary(){", start);
+  const begin = world.slice(start, end);
+  assert.match(begin, /sessionRevocations\.enqueue\(previousToken\)/);
+  assert.match(world, /async function revokeSupersededAuthentication\(result\)/);
+  assert.match(world, /sessionRevocations\.enqueue\(result\.token\)/);
+  const logoutStart = world.indexOf("document.getElementById('accountLogout').onclick=async()=>{");
+  const logoutEnd = world.indexOf("document.getElementById('remoteWorldLibrary').onchange=async()=>{", logoutStart);
+  const logout = world.slice(logoutStart, logoutEnd);
+  assert.match(logout, /if\(token\)sessionRevocations\.enqueue\(token\)/);
+  assert.match(logout, /const outcome=await sessionRevocations\.retry\(\)/);
+  assert.match(logout, /outcome\.remaining/);
 });
