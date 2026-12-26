@@ -244,6 +244,6 @@ test("starting a new authentication request invalidates the prior account sessio
   const begin = world.slice(start, end);
   assert.match(begin, /const request=\+\+authRequestGeneration/);
   assert.match(begin, /bearerToken=null;accountUser=null;remoteProject=null/);
-  assert.match(begin, /remoteWorldLibrary').replaceChildren/);
+  assert.ok(begin.includes("remoteWorldLibrary').replaceChildren"));
   assert.match(begin, /logout\(previousToken\)\.catch/);
 });
