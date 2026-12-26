@@ -122,6 +122,16 @@ document.getElementById('exportWorld').onclick=()=>downloadJson('axi-world-'+see
 function setAccountStatus(message){document.getElementById('accountStatus').textContent=message}
 if(!axiApi)setAccountStatus('Серверный API не настроен. Локальная вселенная и локальная библиотека продолжают работать.');
 function accountCredentials(){return {username:document.getElementById('accountUsername').value,password:document.getElementById('accountPassword').value}}
+function beginAuthenticationRequest(){
+ const previousToken=bearerToken;
+ const request=++authRequestGeneration;
+ bearerToken=null;accountUser=null;remoteProject=null;
+ remoteSelectionGeneration+=1;remoteListGeneration+=1;remoteSelectionPending=false;
+ document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Выполняю вход…',''));
+ document.getElementById('saveRemoteWorld').disabled=true;
+ if(previousToken&&axiApi)requireAxiApi().logout(previousToken).catch(()=>{});
+ return request;
+}
 async function refreshRemoteLibrary(){
  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
  const request=++remoteListGeneration;
@@ -146,7 +156,7 @@ async function establishAccount(result,requestGeneration){
  return requestGeneration===authRequestGeneration&&bearerToken===result.token;
 }
 document.getElementById('accountLogin').onclick=async()=>{
- const request=++authRequestGeneration;
+ const request=beginAuthenticationRequest();
  try{
   const result=await requireAxiApi().login(accountCredentials());
   if(request!==authRequestGeneration)return;
@@ -154,7 +164,7 @@ document.getElementById('accountLogin').onclick=async()=>{
  }catch(error){if(request===authRequestGeneration){setAccountStatus('Ошибка входа: '+error.message);toast('Не удалось войти')}}
 };
 document.getElementById('accountRegister').onclick=async()=>{
- const request=++authRequestGeneration;
+ const request=beginAuthenticationRequest();
  try{
   const credentials=accountCredentials();
   const result=await requireAxiApi().register({...credentials,email:document.getElementById('accountEmail').value});
