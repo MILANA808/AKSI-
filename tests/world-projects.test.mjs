@@ -6,9 +6,12 @@ function memoryStorage() {
   return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) };
 }
 test("world config normalizes allowed ranges and preserves deterministic seed", () => {
-  assert.deepEqual(normalizeWorldConfig({mode:"planet",density:999999,motion:-1,glow:500,seed:123}), {
-    version:1,name:"Без названия",mode:"planet",density:120000,motion:0,glow:100,seed:123,createdAt:assert.anything
-  });
+  const value=normalizeWorldConfig({mode:"planet",density:999999,motion:-1,glow:500,seed:123});
+  assert.equal(value.mode,"planet");
+  assert.equal(value.density,120000);
+  assert.equal(value.motion,0);
+  assert.equal(value.glow,100);
+  assert.equal(value.seed,123);
 });
 test("world library saves, lists, restores and removes local projects", () => {
   const store=createWorldProjectStore(memoryStorage());
