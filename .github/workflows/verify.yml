@@ -54,4 +54,3 @@ jobs:
           PY
       - name: Test browser API adapter
         run: node --test tests/api-client.test.mjs
-          PY
