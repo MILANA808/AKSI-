@@ -32,7 +32,7 @@ export function createWorldProjectStore(storage = globalThis.localStorage) {
     return value;
   }
   return Object.freeze({
-    list() { return read().map(item => normalizeWorldConfig(item)); },
+    list() { return read().map(item => ({ ...normalizeWorldConfig(item), id: item.id })); },
     save(input) {
       const project = normalizeWorldConfig(input);
       const projects = read();
