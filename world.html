@@ -57,6 +57,7 @@ select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;
 </aside>
 <section class="events"><div class="events-title">SIMULATION EVENT STREAM</div><div class="event-line" id="event1">Синхронизация звёздного поля...</div><div class="event-line" id="event2">Инициализация пространственной сетки...</div><div class="event-line" id="event3">Ожидание рождения события...</div></section>
 <div class="footer">REALTIME PARTICLE FIELD <div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM</div></div><div class="toast" id="toast"></div>
+<script src="./config.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -141,6 +142,12 @@ document.getElementById('accountLogout').onclick=async()=>{
  try{await axiApi.logout(token)}catch(error){setAccountStatus('Локальный выход выполнен; серверный отзыв сессии не подтверждён: '+error.message);return}
  setAccountStatus('Выход выполнен. Токен удалён из памяти страницы.');
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Войдите, чтобы увидеть серверные миры',''));
+};
+document.getElementById('remoteWorldLibrary').onchange=async()=>{
+ const id=document.getElementById('remoteWorldLibrary').value;
+ if(!id||!bearerToken){remoteProject=null;return}
+ try{remoteProject=await axiApi.getWorldProject(bearerToken,id);setAccountStatus('Выбран '+remoteProject.title+' · версия '+remoteProject.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».')}
+ catch(error){remoteProject=null;setAccountStatus('Не удалось выбрать проект: '+error.message)}
 };
 document.getElementById('refreshRemoteWorlds').onclick=async()=>{
  try{await refreshRemoteLibrary();setAccountStatus('Список серверных миров обновлён для '+(accountUser?.username||'аккаунта'))}
