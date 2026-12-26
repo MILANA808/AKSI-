@@ -67,3 +67,12 @@ test("selected body remains centered while the simulation moves", () => {
   assert.match(page, /camera\.position\.add\(shift\);controls\.target\.copy\(target\)/);
   assert.match(page, /<button class="btn secondary" id="focus">ФОКУС<\/button>/);
 });
+
+test("world editor shares navigation with the AXI product pages", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  assert.match(world, /aria-label="Навигация AXI"/);
+  assert.match(world, /href="\.\/index\.html"/);
+  assert.match(world, /href="\.\/planet\.html"/);
+  assert.match(world, /href="\.\/system\.html"/);
+  assert.match(world, /aria-current="page"/);
+});
