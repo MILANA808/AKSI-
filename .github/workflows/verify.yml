@@ -53,4 +53,4 @@ jobs:
           print("AKSI frontend and agent bridge share the configured API origin: OK")
           PY
       - name: Test browser API adapter
-        run: node --test tests/api-client.test.mjs
+        run: node --test tests/*.test.mjs
