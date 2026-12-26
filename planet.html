@@ -44,9 +44,12 @@ input[type=range]{height:3px}
 <div class="stats" id="stats">Готовлю геологическую модель…</div>
 </aside>
 <div class="legend">DRAG — ORBIT CAMERA<br>SCROLL — CHANGE DISTANCE<br>SEED — REPRODUCIBLE TERRAIN</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createProceduralPlanet } from "./world-engine.mjs";
 
 const root = document.getElementById("space");
