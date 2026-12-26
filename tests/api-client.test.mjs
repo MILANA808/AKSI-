@@ -232,7 +232,7 @@ test("logout clears the remote library before awaiting server revocation", () =>
   const end = world.indexOf("document.getElementById('remoteWorldLibrary').onchange=async()=>{", start);
   const logoutHandler = world.slice(start, end);
   const clear = logoutHandler.indexOf("remoteWorldLibrary').replaceChildren");
-  const revoke = logoutHandler.indexOf("await requireAxiApi().logout(token)");
+  const revoke = logoutHandler.indexOf("await sessionRevocations.retry()");
   assert.ok(clear >= 0 && revoke > clear, "the project list must be cleared before network logout");
   assert.match(logoutHandler, /authRequestGeneration\+=1/);
 });
