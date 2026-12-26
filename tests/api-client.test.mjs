@@ -211,7 +211,7 @@ test("historical restore checks account and selection before applying the snapsh
 test("login and registration discard superseded authentication responses", () => {
   const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
   assert.match(world, /let authRequestGeneration=0/);
-  assert.match(world, /if\(request!==authRequestGeneration\)return/);
+  assert.match(world, /if\(request!==authRequestGeneration\)\{await revokeSupersededAuthentication\(result\);return\}/);
   assert.match(world, /async function establishAccount\(result,requestGeneration\)/);
   assert.match(world, /if\(requestGeneration!==authRequestGeneration\)return false/);
 });
