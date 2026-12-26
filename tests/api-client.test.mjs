@@ -69,3 +69,63 @@ test("network and CORS failures share the browser-observable classification", as
   });
   await assert.rejects(client.health(), error => error.code === "network_or_cors");
 });
+
+import { createAxiApiClient as createAccountClient, AxiApiError } from "../api-client.mjs";
+
+function mockFetch(handler) {
+  const calls = [];
+  return {
+    calls,
+    fetchImpl: async (url, options = {}) => {
+      calls.push({ url, options });
+      const result = await handler(url, options);
+      return new Response(JSON.stringify(result.body), {
+        status: result.status ?? 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+  };
+}
+
+test("registration returns an in-memory session and sends credentials only to the auth endpoint", async () => {
+  const mock = mockFetch(async () => ({ body: { ok: true, user: { id: "u1" }, token: "session-secret", expires_in: 3600 } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const result = await api.register({ username: "alfiya", password: "password123" });
+  assert.equal(result.token, "session-secret");
+  assert.equal(mock.calls[0].url, "https://api.example.test/api/register");
+  assert.equal(JSON.parse(mock.calls[0].options.body).username, "alfiya");
+  assert.equal(mock.calls[0].options.headers.Authorization, undefined);
+});
+
+test("world project list sends bearer token and validates its shape", async () => {
+  const mock = mockFetch(async () => ({ body: { ok: true, projects: [{ id: "world-1", version: 2 }] } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const projects = await api.listWorldProjects("session-secret");
+  assert.equal(projects[0].version, 2);
+  assert.equal(mock.calls[0].options.headers.Authorization, "Bearer session-secret");
+});
+
+test("world project updates classify HTTP 409 as a version conflict", async () => {
+  const mock = mockFetch(async () => ({ status: 409, body: { detail: "version conflict" } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  await assert.rejects(
+    api.updateWorldProject("session-secret", "world-1", { expected_version: 1, title: "World", snapshot: {} }),
+    error => error instanceof AxiApiError && error.code === "version_conflict" && error.status === 409
+  );
+});
+
+test("world project version restore calls the exact version endpoint", async () => {
+  const mock = mockFetch(async () => ({ body: { ok: true, version: { project_id: "world-1", version: 1, snapshot: { seed: 7 } } } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  const version = await api.getWorldProjectVersion("session-secret", "world-1", 1);
+  assert.deepEqual(version.snapshot, { seed: 7 });
+  assert.equal(mock.calls[0].url, "https://api.example.test/api/world/projects/world-1/versions/1");
+});
+
+test("account methods reject missing credentials without network access", async () => {
+  const mock = mockFetch(async () => ({ body: { ok: true } }));
+  const api = createAccountClient({ baseUrl: "https://api.example.test", fetchImpl: mock.fetchImpl });
+  await assert.rejects(api.currentUser(""), error => error.code === "invalid_input");
+  await assert.rejects(api.login({ username: "", password: "" }), error => error.code === "invalid_input");
+  assert.equal(mock.calls.length, 0);
+});
