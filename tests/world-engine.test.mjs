@@ -87,3 +87,14 @@ test("cloud and storm sliders keep exported settings synchronized", () => {
   assert.match(page, /clouds.*addEventListener\("input"[\s\S]*?currentCloudiness = Number\(event\.target\.value\) \/ 100/);
   assert.match(page, /weather.*addEventListener\("input"[\s\S]*?currentWeatherIntensity = Number\(event\.target\.value\) \/ 100/);
 });
+
+test("storm sampling uses an isolated seeded stream", () => {
+  const engine = readFileSync(new URL("../world-engine.mjs", import.meta.url), "utf8");
+  const stormStart = engine.indexOf("const stormPositions");
+  const stormEnd = engine.indexOf("const stormGeometry", stormStart);
+  assert.ok(stormStart >= 0 && stormEnd > stormStart);
+  const stormSampling = engine.slice(stormStart, stormEnd);
+  assert.match(stormSampling, /const stormRandom = seededRandom\(\(seed \^ 0x9e3779b9\) >>> 0\)/);
+  assert.match(stormSampling, /stormRandom\(\)/);
+  assert.doesNotMatch(stormSampling, /\brandom\(\)/);
+});
