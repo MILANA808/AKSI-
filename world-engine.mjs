@@ -153,9 +153,10 @@ export function createProceduralPlanet(THREE, options = {}) {
     const height = samplePlanetHeight(normal.x, normal.y, normal.z, seed);
     const moisture = (fbm3(normal.x * 7 + 19, normal.y * 7 - 4, normal.z * 7 + 8, (seed + 211) | 0) + 1) / 2;
     if (height < 0.48 || moisture < 0.35 || random() > 0.22) continue;
-    dummy.position.copy(normal.clone().multiplyScalar(radius + height + 0.035));
+    const scale = 0.65 + random() * 0.7;
+    dummy.position.copy(normal.clone().multiplyScalar(radius + height + 0.035 + 0.31 * scale));
     dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-    dummy.scale.setScalar(0.65 + random() * 0.7);
+    dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     trees.setMatrixAt(treeCount, dummy.matrix);
     treeCount += 1;
