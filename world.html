@@ -32,13 +32,15 @@ select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;
 <div class="field"><label for="density">Плотность частиц <output id="densityOut">72 000</output></label><input id="density" type="range" min="12000" max="120000" step="4000" value="72000"></div>
 <div class="field"><label for="motion">Динамика <output id="motionOut">65%</output></label><input id="motion" type="range" min="0" max="100" value="65"></div>
 <div class="field"><label for="glow">Свечение <output id="glowOut">80%</output></label><input id="glow" type="range" min="10" max="100" value="80"></div>
-<div class="actions"><button class="btn wide" id="generate">✦ СОЗДАТЬ МИР</button><button class="btn secondary" id="cinema">КИНОРЕЖИМ</button><button class="btn secondary" id="snapshot">СОХРАНИТЬ КАДР</button></div>
+<div class="actions"><button class="btn wide" id="generate">✦ СОЗДАТЬ МИР</button><button class="btn secondary" id="cinema">КИНОРЕЖИМ</button><button class="btn secondary" id="snapshot">PNG-КАДР</button><button class="btn secondary" id="saveWorld">СОХРАНИТЬ МИР</button><button class="btn secondary" id="loadWorld">ЗАГРУЗИТЬ</button><button class="btn secondary" id="exportWorld">ЭКСПОРТ JSON</button></div><div class="field"><label for="worldLibrary">Моя библиотека <output id="libraryCount">0</output></label><select id="worldLibrary"><option value="">Локально сохранённых миров пока нет</option></select></div><div class="hint" style="font-size:9px;line-height:1.6;color:#8290ad">Миры сохраняются в браузере этого устройства. Экспорт JSON позволяет перенести их вручную.</div>
 </aside>
-<section class="events"><div class="events-title">LIVE EVENT STREAM</div><div class="event-line" id="event1">Синхронизация звёздного поля...</div><div class="event-line" id="event2">Инициализация пространственной сетки...</div><div class="event-line" id="event3">Ожидание рождения события...</div></section>
+<section class="events"><div class="events-title">SIMULATION EVENT STREAM</div><div class="event-line" id="event1">Синхронизация звёздного поля...</div><div class="event-line" id="event2">Инициализация пространственной сетки...</div><div class="event-line" id="event3">Ожидание рождения события...</div></section>
 <div class="footer">REALTIME PARTICLE FIELD <div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM</div></div><div class="toast" id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { createWorldProjectStore } from './world-projects.mjs';
+const worldProjectStore=createWorldProjectStore(window.localStorage);
 const root=document.getElementById('universe');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050711);scene.fog=new THREE.FogExp2(0x050711,.012);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1200);camera.position.set(0,16,76);
@@ -46,12 +48,21 @@ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:tru
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.035;controls.minDistance=18;controls.maxDistance=180;controls.autoRotate=true;controls.autoRotateSpeed=.22;
 scene.add(new THREE.AmbientLight(0x7898ff,.55));
 const key=new THREE.PointLight(0x71dfff,85,180);key.position.set(18,22,20);scene.add(key);
-let cloud,stars,clock=new THREE.Clock(),mode='nebula',worldCount=1,basePositions=null,seed=1;
+let cloud,stars,clock=new THREE.Clock(),mode='nebula',worldCount=0,basePositions=null,seed=1,currentWorldSeed=1,currentWorldName='Без названия';
 const palette=[new THREE.Color('#73eaff'),new THREE.Color('#a58aff'),new THREE.Color('#ff83cf'),new THREE.Color('#d5f5ff')];
 function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function clearGroup(){if(cloud){scene.remove(cloud);cloud.geometry.dispose();cloud.material.dispose()}if(stars){scene.remove(stars);stars.geometry.dispose();stars.material.dispose()}}
-function buildWorld(){
-clearGroup();mode=document.getElementById('worldType').value;seed=Math.floor(Math.random()*999999)+1;
+function buildWorld(config={}){
+clearGroup();
+if(config.mode)document.getElementById('worldType').value=config.mode;
+if(config.density)document.getElementById('density').value=String(config.density);
+if(config.motion!==undefined)document.getElementById('motion').value=String(config.motion);
+if(config.glow!==undefined)document.getElementById('glow').value=String(config.glow);
+mode=document.getElementById('worldType').value;seed=Number.isInteger(config.seed)&&config.seed>0?config.seed:Math.floor(Math.random()*2147483646)+1;currentWorldSeed=seed;
+currentWorldName=String(config.name||'Без названия').slice(0,60);
+document.getElementById('densityOut').textContent=Number(document.getElementById('density').value).toLocaleString('ru-RU');
+document.getElementById('motionOut').textContent=document.getElementById('motion').value+'%';
+document.getElementById('glowOut').textContent=document.getElementById('glow').value+'%';
 const count=Number(document.getElementById('density').value),positions=new Float32Array(count*3),colors=new Float32Array(count*3),sizes=new Float32Array(count);
 for(let i=0;i<count;i++){let x=0,y=0,z=0,r=0,t=rand()*Math.PI*2,u=rand()*2-1,v=Math.sqrt(1-u*u),c=palette[Math.floor(rand()*palette.length)];
 if(mode==='planet'){r=18+rand()*2.8;x=r*v*Math.cos(t);y=r*u;z=r*v*Math.sin(t)}
@@ -66,10 +77,16 @@ const mat=new THREE.PointsMaterial({size:.105,vertexColors:true,transparent:true
 cloud=new THREE.Points(geo,mat);scene.add(cloud);basePositions=positions;
 const sc=11000,sp=new Float32Array(sc*3);for(let i=0;i<sc;i++){const rr=130+rand()*430,a=rand()*Math.PI*2,b=Math.acos(rand()*2-1);sp[i*3]=rr*Math.sin(b)*Math.cos(a);sp[i*3+1]=rr*Math.cos(b);sp[i*3+2]=rr*Math.sin(b)*Math.sin(a)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0x9ebfff,size:.65,transparent:true,opacity:.62,depthWrite:false}));scene.add(stars);
-worldCount++;document.getElementById('worldId').textContent='AX-'+String(worldCount).padStart(3,'0');pushEvent('Сформировано поле: '+count.toLocaleString('ru-RU')+' частиц');pushEvent('Архетип активирован: '+mode.toUpperCase());pushEvent('Пространство готово к исследованию');toast('Новая вселенная создана');
+worldCount++;document.getElementById('worldId').textContent='AX-'+String(worldCount).padStart(3,'0');pushEvent('Сформировано поле: '+count.toLocaleString('ru-RU')+' точек');pushEvent('Архетип активирован: '+mode.toUpperCase());pushEvent('Пространство готово к исследованию');toast('Новая вселенная создана');
 }
 function pushEvent(s){for(let i=3;i>=2;i--)document.getElementById('event'+i).textContent=document.getElementById('event'+(i-1)).textContent;document.getElementById('event1').textContent=s}
 let toastTimer;function toast(s){const el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
+function currentConfig(name=currentWorldName){return {version:1,name,mode,density:Number(document.getElementById('density').value),motion:Number(document.getElementById('motion').value),glow:Number(document.getElementById('glow').value),seed:currentWorldSeed,createdAt:new Date().toISOString()}}
+function refreshLibrary(){const select=document.getElementById('worldLibrary');const projects=worldProjectStore.list();select.replaceChildren();if(!projects.length){const option=document.createElement('option');option.value='';option.textContent='Локально сохранённых миров пока нет';select.append(option)}else{for(const project of projects){const option=document.createElement('option');option.value=project.id;option.textContent=project.name+' · '+project.mode;select.append(option)}}document.getElementById('libraryCount').textContent=String(projects.length)}
+function downloadJson(filename,value){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+document.getElementById('saveWorld').onclick=()=>{const suggested=currentWorldName==='Без названия'?'Мир AXI '+String(worldCount).padStart(3,'0'):currentWorldName;const name=window.prompt('Название этого мира',suggested);if(name===null)return;try{const saved=worldProjectStore.save(currentConfig(name));currentWorldName=saved.name;refreshLibrary();document.getElementById('worldLibrary').value=saved.id;pushEvent('Сохранён локальный проект: '+saved.name);toast('Мир сохранён в библиотеке этого браузера')}catch(error){toast('Не удалось сохранить: '+error.message)}};
+document.getElementById('loadWorld').onclick=()=>{const id=document.getElementById('worldLibrary').value;if(!id){toast('Сначала выбери сохранённый мир');return}try{const project=worldProjectStore.get(id);if(!project){toast('Сохранённый мир не найден');refreshLibrary();return}buildWorld(project);currentWorldName=project.name;pushEvent('Загружен проект: '+project.name);toast('Мир восстановлен из локальной библиотеки')}catch(error){toast('Ошибка загрузки: '+error.message)}};
+document.getElementById('exportWorld').onclick=()=>downloadJson('axi-world-'+seed+'.json',{format:'AXI_WORLD',version:1,world:currentConfig()});
 document.getElementById('generate').onclick=buildWorld;
 document.getElementById('density').oninput=e=>document.getElementById('densityOut').textContent=Number(e.target.value).toLocaleString('ru-RU');
 document.getElementById('motion').oninput=e=>document.getElementById('motionOut').textContent=e.target.value+'%';
@@ -77,6 +94,6 @@ document.getElementById('glow').oninput=e=>{document.getElementById('glowOut').t
 document.getElementById('cinema').onclick=()=>{controls.autoRotate=!controls.autoRotate;document.getElementById('cinema').textContent=controls.autoRotate?'КИНОРЕЖИМ: ON':'КИНОРЕЖИМ';toast(controls.autoRotate?'Автокамера включена':'Автокамера остановлена')};
 document.getElementById('snapshot').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='axi-universe-'+Date.now()+'.png';a.href=renderer.domElement.toDataURL('image/png');a.click();toast('Кадр сохранён в PNG')};
 let eventClock=0;function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime(),motion=Number(document.getElementById('motion').value)/100;if(cloud){cloud.rotation.y+=.00035+motion*.0007;cloud.rotation.x=Math.sin(t*.12)*.035;if(mode==='ocean'){const p=cloud.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=basePositions[i*3],z=basePositions[i*3+2];p.setY(i,basePositions[i*3+1]+Math.sin(x*.18+z*.11+t*motion)*.8)}p.needsUpdate=true}else{cloud.position.y=Math.sin(t*.3)*.55*motion}}if(stars)stars.rotation.y=-t*.003;key.intensity=70+Math.sin(t*1.4)*12;controls.update();renderer.render(scene,camera);eventClock+=clock.getDelta();if(eventClock>8){eventClock=0;const events=['В дальней зоне рождается новая структура','Потоки частиц меняют траекторию','Световой фронт проходит через поле','Обнаружена нестабильность геометрии — стабилизировано','Пространственная сетка обновлена'];pushEvent(events[Math.floor(Math.random()*events.length)])}}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});buildWorld();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});refreshLibrary();buildWorld();animate();
 </script>
 </body></html>

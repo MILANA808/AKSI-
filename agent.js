@@ -1,6 +1,6 @@
 // AKSI Personal Agent — browser control layer. Credentials stay out of source.
 (() => {
-  const API = window.AKSI_AGENT_API || 'https://aksi-backend-4v6n.onrender.com';
+  const API = window.AKSI_AGENT_API || (window.AXI_CONFIG && window.AXI_CONFIG.apiBase) || 'https://aksi-backend-ym4b.onrender.com';
   async function searchWeb(q) {
     const r = await fetch(`${API}/api/world/search?q=${encodeURIComponent(q)}`);
     if (!r.ok) throw new Error(`Internet gateway HTTP ${r.status}`);

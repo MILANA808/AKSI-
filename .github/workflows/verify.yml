@@ -46,7 +46,13 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           source = Path("agent.js").read_text(encoding="utf-8")
-          assert "https://aksi-backend-4v6n.onrender.com" in source
-          assert "milana-backend.replit.app" not in source
-          print("AKSI agent bridge endpoint: OK")
+          config = Path("config.js").read_text(encoding="utf-8")
+          assert "AXI_CONFIG.apiBase" in source
+          assert "https://aksi-backend-ym4b.onrender.com" in config
+          assert "aksi-backend-4v6n.onrender.com" not in source
+          print("AKSI frontend and agent bridge share the configured API origin: OK")
           PY
+      - name: Check browser modules
+        run: node --check world-projects.mjs && node --check api-client.mjs
+      - name: Test browser modules
+        run: node --test tests/*.test.mjs
