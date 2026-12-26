@@ -70,7 +70,7 @@ test("network and CORS failures share the browser-observable classification", as
   await assert.rejects(client.health(), error => error.code === "network_or_cors");
 });
 
-import { createAxiApiClient as createAccountClient, AxiApiError } from "../api-client.mjs";
+import { createAxiApiClient as createAccountClient } from "../api-client.mjs";
 
 function mockFetch(handler) {
   const calls = [];
