@@ -81,3 +81,9 @@ test("storm intensity is clamped to a normalized range", () => {
   const engine = readFileSync(new URL("../world-engine.mjs", import.meta.url), "utf8");
   assert.match(engine, /clamp\(Number\(options\.weatherIntensity \?\? 0\.35\), 0, 1\)/);
 });
+
+test("cloud and storm sliders keep exported settings synchronized", () => {
+  const page = readFileSync(new URL("../planet.html", import.meta.url), "utf8");
+  assert.match(page, /clouds.*addEventListener\("input"[\s\S]*?currentCloudiness = Number\(event\.target\.value\) \/ 100/);
+  assert.match(page, /weather.*addEventListener\("input"[\s\S]*?currentWeatherIntensity = Number\(event\.target\.value\) \/ 100/);
+});
