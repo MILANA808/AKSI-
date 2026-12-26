@@ -42,10 +42,18 @@ test("planet lab page is wired to the engine and avoids HTML string injection", 
   assert.doesNotMatch(page, /\.innerHTML\s*=/);
 });
 
-test("planet lab import map resolves Three.js addon bare imports", () => {
+test("planet lab import map is valid and resolves Three.js addon bare imports", () => {
   const page = readFileSync(new URL("../planet.html", import.meta.url), "utf8");
-  assert.match(page, /<script type="importmap">[\s\S]*?"three":/);
-  assert.match(page, /"three\/addons\/":/);
+  const match = page.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+  assert.ok(match, "planet.html must define an import map before its module script");
+  const importMap = JSON.parse(match[1]);
+  assert.equal(importMap.imports.three, "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  assert.equal(importMap.imports["three/addons/"], "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/");
   assert.match(page, /import \* as THREE from "three"/);
   assert.match(page, /from "three\/addons\/controls\/OrbitControls\.js"/);
+});
+
+test("procedural relief does not depend on ambient random state", () => {
+  const engine = readFileSync(new URL("../world-engine.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(engine, /Math\.random/);
 });
