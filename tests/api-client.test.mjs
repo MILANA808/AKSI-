@@ -252,7 +252,8 @@ test("starting a new authentication request invalidates the prior account sessio
 test("superseded login and registration responses revoke their issued session tokens", () => {
   const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
   assert.match(world, /async function revokeSupersededAuthentication\(result\)/);
-  assert.match(world, /await requireAxiApi\(\)\.logout\(result\.token\)/);
+  assert.match(world, /sessionRevocations\.enqueue\(result\.token\)/);
+  assert.match(world, /await sessionRevocations\.retry\(\)/);
   assert.match(world, /if\(request!==authRequestGeneration\)\{await revokeSupersededAuthentication\(result\);return\}/);
   const login = world.slice(world.indexOf("document.getElementById('accountLogin').onclick"), world.indexOf("document.getElementById('accountRegister').onclick"));
   const register = world.slice(world.indexOf("document.getElementById('accountRegister').onclick"), world.indexOf("document.getElementById('accountLogout').onclick"));
