@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { samplePlanetHeight } from "../world-engine.mjs";
 
 test("planet relief is deterministic for a fixed seed and direction", () => {
@@ -31,4 +32,12 @@ test("different seeds produce different terrain signatures", () => {
 
 test("zero direction returns a safe neutral height", () => {
   assert.equal(samplePlanetHeight(0, 0, 0, 1), 0);
+});
+
+test("planet lab page is wired to the engine and avoids HTML string injection", () => {
+  const page = readFileSync(new URL("../planet.html", import.meta.url), "utf8");
+  assert.match(page, /createProceduralPlanet/);
+  assert.match(page, /planet\.update/);
+  assert.match(page, /LAND VERTEX SHARE/);
+  assert.doesNotMatch(page, /\.innerHTML\s*=/);
 });
