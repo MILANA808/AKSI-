@@ -34,6 +34,7 @@ input[type=range]{height:3px}
 <div class="sub">Детерминированный рельеф · океан · биомы · леса · огни поселений · атмосфера · спутник</div>
 <div class="field"><label for="seed">Seed планеты</label><input id="seed" type="number" min="1" max="2147483646" step="1" value="20261227"></div>
 <div class="field"><label for="clouds">Облачность <output id="cloudsOut">62%</output></label><input id="clouds" type="range" min="0" max="100" value="62"></div>
+<div class="field"><label for="weather">Штормовые фронты <output id="weatherOut">35%</output></label><input id="weather" type="range" min="0" max="100" value="35"></div>
 <div class="field"><label for="time">Время суток <output id="timeOut">12:00</output></label><input id="time" type="range" min="0" max="24" step="1" value="12"></div>
 <div class="field"><label for="motion">Вращение <output id="motionOut">65%</output></label><input id="motion" type="range" min="0" max="100" value="65"></div>
 <div class="actions">
@@ -82,6 +83,7 @@ scene.add(rim);
 let planet = null;
 let currentSeed = 20261227;
 let currentCloudiness = 0.62;
+let currentWeatherIntensity = 0.35;
 const clock = new THREE.Clock();
 
 const starPositions = new Float32Array(6200 * 3);
@@ -114,12 +116,13 @@ function updateDaylight() {
 function generate() {
   currentSeed = Math.max(1, Math.min(2147483646, Math.trunc(Number(document.getElementById("seed").value) || 1)));
   currentCloudiness = Number(document.getElementById("clouds").value) / 100;
+  currentWeatherIntensity = Number(document.getElementById("weather").value) / 100;
   document.getElementById("seed").value = String(currentSeed);
   if (planet) {
     scene.remove(planet.group);
     planet.dispose();
   }
-  planet = createProceduralPlanet(THREE, { seed: currentSeed, radius: 18, segments: 112, cloudiness: currentCloudiness });
+  planet = createProceduralPlanet(THREE, { seed: currentSeed, radius: 18, segments: 112, cloudiness: currentCloudiness, weatherIntensity: currentWeatherIntensity });
   scene.add(planet.group);
   const s = planet.stats;
   const statsNode = document.getElementById("stats");
@@ -128,6 +131,7 @@ function generate() {
     ["MESH VERTICES", s.vertices.toLocaleString("ru-RU")],
     ["LAND VERTEX SHARE (EST.)", (s.landRatio * 100).toFixed(1) + "%"],
     ["CLOUD POINTS", s.cloudPoints.toLocaleString("ru-RU")],
+    ["STORM FRONT POINTS (VISUAL)", s.stormPoints.toLocaleString("ru-RU")],
     ["FOREST INSTANCES", String(s.treeInstances)],
     ["SETTLEMENT LIGHTS", String(s.cityLights)]
   ];
@@ -146,6 +150,9 @@ document.getElementById("generate").addEventListener("click", generate);
 document.getElementById("clouds").addEventListener("input", event => {
   document.getElementById("cloudsOut").textContent = event.target.value + "%";
 });
+document.getElementById("weather").addEventListener("input", event => {
+  document.getElementById("weatherOut").textContent = event.target.value + "%";
+});
 document.getElementById("time").addEventListener("input", updateDaylight);
 document.getElementById("motion").addEventListener("input", event => {
   document.getElementById("motionOut").textContent = event.target.value + "%";
@@ -158,7 +165,7 @@ document.getElementById("snapshot").addEventListener("click", () => {
   link.click();
 });
 document.getElementById("export").addEventListener("click", () => {
-  const data = { format: "AXI_PLANET", version: 1, seed: currentSeed, cloudiness: currentCloudiness, timeOfDay: Number(document.getElementById("time").value) };
+  const data = { format: "AXI_PLANET", version: 1, seed: currentSeed, cloudiness: currentCloudiness, weatherIntensity: currentWeatherIntensity, timeOfDay: Number(document.getElementById("time").value) };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
