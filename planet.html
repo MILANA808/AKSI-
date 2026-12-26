@@ -123,7 +123,7 @@ function generate() {
   const rows = [
     ["SEED", String(s.seed)],
     ["MESH VERTICES", s.vertices.toLocaleString("ru-RU")],
-    ["LAND COVERAGE", (s.landRatio * 100).toFixed(1) + "%"],
+    ["LAND VERTEX SHARE (EST.)", (s.landRatio * 100).toFixed(1) + "%"],
     ["CLOUD POINTS", s.cloudPoints.toLocaleString("ru-RU")],
     ["FOREST INSTANCES", String(s.treeInstances)],
     ["SETTLEMENT LIGHTS", String(s.cityLights)]
