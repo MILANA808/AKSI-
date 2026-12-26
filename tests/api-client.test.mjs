@@ -236,3 +236,14 @@ test("logout clears the remote library before awaiting server revocation", () =>
   assert.ok(clear >= 0 && revoke > clear, "the project list must be cleared before network logout");
   assert.match(logoutHandler, /authRequestGeneration\+=1/);
 });
+
+test("starting a new authentication request invalidates the prior account session", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("function beginAuthenticationRequest(){");
+  const end = world.indexOf("async function refreshRemoteLibrary(){", start);
+  const begin = world.slice(start, end);
+  assert.match(begin, /const request=\+\+authRequestGeneration/);
+  assert.match(begin, /bearerToken=null;accountUser=null;remoteProject=null/);
+  assert.match(begin, /remoteWorldLibrary').replaceChildren/);
+  assert.match(begin, /logout\(previousToken\)\.catch/);
+});
