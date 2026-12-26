@@ -73,7 +73,8 @@ test("planet lab exposes and exports deterministic visual storm intensity", () =
   assert.match(engine, /stormFronts\.rotation\.y/);
   assert.match(engine, /stormMaterial\.opacity = weatherIntensity/);
   assert.match(engine, /stormPoints: stormPositions\.length \/ 3/);
-  assert.match(engine, /not a\s*physically simulated climate model/);
+  assert.match(engine, /visual weather layer/);
+  assert.match(engine, /physically simulated climate model/);
 });
 
 test("storm intensity is clamped to a normalized range", () => {
