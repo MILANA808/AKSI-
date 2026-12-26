@@ -39,7 +39,8 @@ select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-import { worldProjectStore } from './world-projects.mjs';
+import { createWorldProjectStore } from './world-projects.mjs';
+const worldProjectStore=createWorldProjectStore(window.localStorage);
 const root=document.getElementById('universe');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050711);scene.fog=new THREE.FogExp2(0x050711,.012);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1200);camera.position.set(0,16,76);
