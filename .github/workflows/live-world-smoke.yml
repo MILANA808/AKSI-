@@ -1,0 +1,32 @@
+name: Live world API smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/live-world-smoke.yml
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public health and browser preflight
+        run: |
+          python - <<'PY'
+          import json, urllib.request
+          base = "https://aksi-backend-ym4b.onrender.com"
+          origin = "https://axi-living-universe.onrender.com"
+          with urllib.request.urlopen(base + "/health", timeout=90) as response:
+              data = json.load(response)
+              assert response.status == 200 and data.get("status") == "healthy", data
+          req = urllib.request.Request(base + "/api/world/projects", method="OPTIONS", headers={
+              "Origin": origin,
+              "Access-Control-Request-Method": "POST",
+              "Access-Control-Request-Headers": "authorization,content-type",
+          })
+          with urllib.request.urlopen(req, timeout=30) as response:
+              assert response.headers.get("Access-Control-Allow-Origin") == origin
+              assert "POST" in response.headers.get("Access-Control-Allow-Methods", "")
+          print("Public health and CORS preflight passed; authenticated persistence not tested.")
+          PY
