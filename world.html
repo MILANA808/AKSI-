@@ -68,6 +68,7 @@ try{axiApi=createAxiApiClient({baseUrl:window.AXI_CONFIG?.apiBase})}
 catch(error){console.warn('AXI account API is unavailable; local world mode remains active.',error)}
 function requireAxiApi(){if(!axiApi)throw new Error('Серверный API не настроен или недоступен. Локальный режим продолжает работать.');return axiApi}
 let bearerToken=null,accountUser=null,remoteProject=null;
+let remoteSelectionGeneration=0,remoteListGeneration=0,remoteSelectionPending=false;
 const worldProjectStore=createWorldProjectStore(window.localStorage);
 const root=document.getElementById('universe');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050711);scene.fog=new THREE.FogExp2(0x050711,.012);
@@ -121,14 +122,20 @@ if(!axiApi)setAccountStatus('Серверный API не настроен. Ло�
 function accountCredentials(){return {username:document.getElementById('accountUsername').value,password:document.getElementById('accountPassword').value}}
 async function refreshRemoteLibrary(){
  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
- const projects=await requireAxiApi().listWorldProjects(bearerToken),select=document.getElementById('remoteWorldLibrary');
+ const request=++remoteListGeneration;
+ const projects=await requireAxiApi().listWorldProjects(bearerToken);
+ if(request!==remoteListGeneration)return;
+ const select=document.getElementById('remoteWorldLibrary');
+ const selectedId=select.value;
  select.replaceChildren();
  if(!projects.length){const option=document.createElement('option');option.value='';option.textContent='На сервере пока нет миров';select.append(option)}
  else for(const project of projects){const option=document.createElement('option');option.value=project.id;option.textContent=project.title+' · v'+project.version;select.append(option)}
- if(remoteProject)select.value=remoteProject.id;
+ const preferredId=remoteProject?.id||selectedId;
+ select.value=projects.some(project=>project.id===preferredId)?preferredId:'';
+ if(remoteProject&&!projects.some(project=>project.id===remoteProject.id))remoteProject=null;
 }
 async function establishAccount(result){
- bearerToken=result.token;accountUser=result.user;remoteProject=null;
+ bearerToken=result.token;accountUser=result.user;remoteProject=null;remoteSelectionGeneration+=1;remoteSelectionPending=false;document.getElementById("saveRemoteWorld").disabled=false;
  document.getElementById('accountPassword').value='';
  setAccountStatus('Вход выполнен: '+(accountUser.username||accountUser.id)+'. Токен действует только в памяти этой вкладки.');
  await refreshRemoteLibrary();
@@ -142,16 +149,29 @@ document.getElementById('accountRegister').onclick=async()=>{
  catch(error){setAccountStatus('Ошибка регистрации: '+error.message);toast('Не удалось зарегистрироваться')}
 };
 document.getElementById('accountLogout').onclick=async()=>{
- const token=bearerToken;bearerToken=null;accountUser=null;remoteProject=null;
+ const token=bearerToken;bearerToken=null;accountUser=null;remoteProject=null;remoteSelectionGeneration+=1;remoteListGeneration+=1;remoteSelectionPending=false;document.getElementById("saveRemoteWorld").disabled=false;
  try{await requireAxiApi().logout(token)}catch(error){setAccountStatus('Локальный выход выполнен; серверный отзыв сессии не подтверждён: '+error.message);return}
  setAccountStatus('Выход выполнен. Токен удалён из памяти страницы.');
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Войдите, чтобы увидеть серверные миры',''));
 };
 document.getElementById('remoteWorldLibrary').onchange=async()=>{
- const id=document.getElementById('remoteWorldLibrary').value;
- if(!id||!bearerToken){remoteProject=null;return}
- try{remoteProject=await requireAxiApi().getWorldProject(bearerToken,id);setAccountStatus('Выбран '+remoteProject.title+' · версия '+remoteProject.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».')}
- catch(error){remoteProject=null;setAccountStatus('Не удалось выбрать проект: '+error.message)}
+ const select=document.getElementById('remoteWorldLibrary');
+ const id=select.value;
+ const request=++remoteSelectionGeneration;
+ remoteProject=null;
+ remoteSelectionPending=Boolean(id&&bearerToken);
+ document.getElementById('saveRemoteWorld').disabled=remoteSelectionPending;
+ if(!id||!bearerToken){remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=false;return}
+ try{
+  const selected=await requireAxiApi().getWorldProject(bearerToken,id);
+  if(request!==remoteSelectionGeneration||select.value!==id)return;
+  remoteProject=selected;remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=false;
+  setAccountStatus('Выбран '+selected.title+' · версия '+selected.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».');
+ }catch(error){
+  if(request!==remoteSelectionGeneration||select.value!==id)return;
+  remoteProject=null;remoteSelectionPending=false;document.getElementById('saveRemoteWorld').disabled=false;
+  setAccountStatus('Не удалось выбрать проект: '+error.message);
+ }
 };
 document.getElementById('refreshRemoteWorlds').onclick=async()=>{
  try{await refreshRemoteLibrary();setAccountStatus('Список серверных миров обновлён для '+(accountUser?.username||'аккаунта'))}
@@ -160,6 +180,9 @@ document.getElementById('refreshRemoteWorlds').onclick=async()=>{
 document.getElementById('saveRemoteWorld').onclick=async()=>{
  try{
   if(!bearerToken)throw new Error('Сначала войди в аккаунт');
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const selectedId=document.getElementById('remoteWorldLibrary').value;
+  if(selectedId&&(!remoteProject||remoteProject.id!==selectedId))throw new Error('Выбранный проект ещё не подтверждён. Выбери его снова и дождись загрузки.');
   const title=currentWorldName==='Без названия'?'Мир AXI '+String(worldCount).padStart(3,'0'):currentWorldName;
   const payload={title,description:'AXI Living Universe world',snapshot:currentConfig(title)};
   if(remoteProject){
@@ -173,8 +196,13 @@ document.getElementById('saveRemoteWorld').onclick=async()=>{
 document.getElementById('loadRemoteWorld').onclick=async()=>{
  try{
   if(!bearerToken)throw new Error('Сначала войди в аккаунт');
-  const id=document.getElementById('remoteWorldLibrary').value;if(!id)throw new Error('Выбери серверный мир');
-  remoteProject=await requireAxiApi().getWorldProject(bearerToken,id);
+  const select=document.getElementById('remoteWorldLibrary');
+  const id=select.value;if(!id)throw new Error('Выбери серверный мир');
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const request=remoteSelectionGeneration;
+  const project=remoteProject?.id===id?remoteProject:await requireAxiApi().getWorldProject(bearerToken,id);
+  if(request!==remoteSelectionGeneration||select.value!==id)throw new Error('Выбор проекта изменился во время загрузки. Повтори загрузку.');
+  remoteProject=project;
   buildWorld({...remoteProject.snapshot,name:remoteProject.title});currentWorldName=remoteProject.title;
   setAccountStatus('Загружен '+remoteProject.title+' · версия '+remoteProject.version+'.');
   toast('Серверный мир загружен');
@@ -183,7 +211,9 @@ document.getElementById('loadRemoteWorld').onclick=async()=>{
 document.getElementById('restoreRemoteVersion').onclick=async()=>{
  try{
   if(!bearerToken)throw new Error('Сначала войди в аккаунт');
-  if(!remoteProject)throw new Error('Сначала выбери и загрузи серверный мир');
+  if(remoteSelectionPending)throw new Error('Подожди, пока загрузятся данные выбранного проекта.');
+  const selectedId=document.getElementById('remoteWorldLibrary').value;
+  if(!remoteProject||remoteProject.id!==selectedId)throw new Error('Сначала выбери и дождись загрузки серверного мира');
   const version=Number(document.getElementById('restoreVersion').value);
   const historical=await requireAxiApi().getWorldProjectVersion(bearerToken,remoteProject.id,version);
   buildWorld({...historical.snapshot,name:remoteProject.title});currentWorldName=remoteProject.title;
