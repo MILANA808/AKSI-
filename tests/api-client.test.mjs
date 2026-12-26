@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createAxiApiClient, normalizeApiBase, AxiApiError } from "../api-client.mjs";
 
 const response = (status, value) => ({
@@ -128,4 +129,16 @@ test("account methods reject missing credentials without network access", async 
   await assert.rejects(api.currentUser(""), error => error.code === "invalid_input");
   await assert.rejects(api.login({ username: "", password: "" }), error => error.code === "invalid_input");
   assert.equal(mock.calls.length, 0);
+});
+
+test("world page loads API config before its module and preserves the local fallback", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const config = readFileSync(new URL("../config.js", import.meta.url), "utf8");
+  const configIndex = world.indexOf('<script src="./config.js"></script>');
+  const moduleIndex = world.indexOf('<script type="module">');
+  assert.ok(configIndex >= 0, "world.html must load config.js");
+  assert.ok(moduleIndex > configIndex, "config.js must execute before the module script");
+  assert.match(config, /window\.AXI_CONFIG/);
+  assert.match(world, /function requireAxiApi\(\)/);
+  assert.match(world, /local world mode remains active/);
 });
