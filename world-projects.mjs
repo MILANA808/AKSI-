@@ -54,4 +54,4 @@ export function createWorldProjectStore(storage = globalThis.localStorage) {
     clear() { storage.removeItem(KEY); }
   });
 }
-export const worldProjectStore = createWorldProjectStore();
+
