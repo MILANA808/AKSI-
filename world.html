@@ -146,6 +146,11 @@ async function refreshRemoteLibrary(){
  select.value=projects.some(project=>project.id===preferredId)?preferredId:'';
  if(remoteProject&&!projects.some(project=>project.id===remoteProject.id))remoteProject=null;
 }
+async function revokeSupersededAuthentication(result){
+ if(!result?.token)return;
+ try{await requireAxiApi().logout(result.token)}
+ catch(error){console.warn('Unable to revoke superseded authentication session:',error.message)}
+}
 async function establishAccount(result,requestGeneration){
  if(requestGeneration!==authRequestGeneration)return false;
  bearerToken=result.token;accountUser=result.user;remoteProject=null;remoteSelectionGeneration+=1;remoteSelectionPending=false;document.getElementById("saveRemoteWorld").disabled=remoteSaveInFlight;
@@ -159,7 +164,7 @@ document.getElementById('accountLogin').onclick=async()=>{
  const request=beginAuthenticationRequest();
  try{
   const result=await requireAxiApi().login(accountCredentials());
-  if(request!==authRequestGeneration)return;
+  if(request!==authRequestGeneration){await revokeSupersededAuthentication(result);return}
   if(await establishAccount(result,request))toast('Вход выполнен');
  }catch(error){if(request===authRequestGeneration){setAccountStatus('Ошибка входа: '+error.message);toast('Не удалось войти')}}
 };
@@ -168,7 +173,7 @@ document.getElementById('accountRegister').onclick=async()=>{
  try{
   const credentials=accountCredentials();
   const result=await requireAxiApi().register({...credentials,email:document.getElementById('accountEmail').value});
-  if(request!==authRequestGeneration)return;
+  if(request!==authRequestGeneration){await revokeSupersededAuthentication(result);return}
   if(await establishAccount(result,request))toast('Аккаунт создан');
  }catch(error){if(request===authRequestGeneration){setAccountStatus('Ошибка регистрации: '+error.message);toast('Не удалось зарегистрироваться')}}
 };
