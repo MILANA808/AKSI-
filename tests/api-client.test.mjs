@@ -178,3 +178,11 @@ test("logout revokes the bearer session through the documented GET endpoint", as
   assert.equal(mock.calls[0].options.headers.Authorization, "Bearer session-secret");
   assert.equal(mock.calls[0].url, "https://api.example.test/api/logout");
 });
+
+test("remote world selection ignores stale asynchronous responses", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  assert.match(world, /remoteSelectionGeneration/);
+  assert.match(world, /request!==remoteSelectionGeneration\|\|select\.value!==id/);
+  assert.match(world, /remoteSelectionPending/);
+  assert.match(world, /Выбор проекта изменился во время загрузки/);
+});
