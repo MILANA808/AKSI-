@@ -11,6 +11,41 @@ export class AxiApiError extends Error {
   }
 }
 
+
+/**
+ * Retains bearer tokens whose server-side logout could not be confirmed.
+ * Tokens stay in page memory only; callers may retry after transient failures.
+ */
+export function createSessionRevocationQueue(revoke) {
+  if (typeof revoke !== "function") throw new TypeError("A revocation function is required.");
+  const pending = new Set();
+  let active = null;
+  return Object.freeze({
+    enqueue(token) {
+      if (typeof token === "string" && token.length > 0) pending.add(token);
+      return pending.size;
+    },
+    retry() {
+      if (active) return active;
+      active = (async () => {
+        let attempted = 0;
+        for (const token of [...pending]) {
+          attempted += 1;
+          try {
+            await revoke(token);
+            pending.delete(token);
+          } catch {
+            // Keep the token available for a later explicit retry.
+          }
+        }
+        return { attempted, remaining: pending.size };
+      })().finally(() => { active = null; });
+      return active;
+    },
+    get size() { return pending.size; }
+  });
+}
+
 export function normalizeApiBase(value) {
   let url;
   try { url = new URL(String(value || "")); }
