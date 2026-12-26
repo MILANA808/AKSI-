@@ -15,6 +15,75 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const mount=document.querySelector('#space');const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,100);camera.position.z=24;const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);mount.appendChild(renderer.domElement);
 const n=9000,p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const r=7+Math.random()*22,a=Math.random()*Math.PI*2,b=Math.acos(Math.random()*2-1);p[i*3]=r*Math.sin(b)*Math.cos(a);p[i*3+1]=r*Math.cos(b);p[i*3+2]=r*Math.sin(b)*Math.sin(a);const k=Math.random();c[i*3]=.25+k*.35;c[i*3+1]=.55+k*.4;c[i*3+2]=.8+k*.2}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.075,vertexColors:true,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(pts);let pointerX=0,pointerY=0;addEventListener('pointermove',e=>{pointerX=(e.clientX/innerWidth-.5)*.7;pointerY=(e.clientY/innerHeight-.5)*.5});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});function animate(t){requestAnimationFrame(animate);pts.rotation.y=t*.000025+pointerX*.12;pts.rotation.x=Math.sin(t*.00008)*.08+pointerY*.1;renderer.render(scene,camera)}requestAnimationFrame(animate);
 </script>
-<script>
-const API=(window.AXI_CONFIG&&window.AXI_CONFIG.apiBase)||'https://aksi-backend-ym4b.onrender.com';let sessionId=null,history=[];const $=id=>document.getElementById(id);const add=(text,who)=>{const el=document.createElement('div');el.className='msg '+who;el.textContent=text;$('messages').append(el);$('messages').scrollTop=$('messages').scrollHeight};async function check(){try{const r=await fetch(API+'/health',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('HTTP '+r.status);$('apiStatus').textContent='● ЯДРО ДОСТУПНО';$('apiStatus').style.color='#9af5d3';$('coreLabel').textContent='API ONLINE';return true}catch(e){$('apiStatus').textContent='● API НЕ ОТВЕЧАЕТ';$('apiStatus').style.color='#ffbd9a';$('coreLabel').textContent='VISUAL MODE';return false}}async function send(){const input=$('prompt'),message=input.value.trim();if(!message)return;input.value='';add(message,'user');history.push({role:'user',content:message});$('send').disabled=true;$('notice').textContent='AXI формирует ответ…';try{const body={message,mode:'aksi',history:history.slice(-20)};if(sessionId)body.session_id=sessionId;const r=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});if(!r.ok){const detail=await r.text();throw Error('API '+r.status+': '+detail.slice(0,180))}const data=await r.json();if(data.session_id)sessionId=data.session_id;const answer=data.answer||'Сервер вернул пустой ответ.';add(answer,'axi');history.push({role:'assistant',content:answer});$('notice').textContent=data.did?'Ответ подписан идентификатором AXI.':'Ответ получен.'}catch(e){$('notice').textContent='Подключение к AI пока недоступно: '+e.message+' Проверь сервер и его модельные ключи.';add('Сейчас я могу показать визуальный мир, но AI-сервер не подтвердил ответ. Это честный статус подключения.','axi')}finally{$('send').disabled=false;$('prompt').focus()}}$('send').addEventListener('click',send);$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('openWorld').onclick=()=>location.href='./world.html';$('newWorld').onclick=()=>location.href='./world.html?new=1';$('health').onclick=async()=>{$('notice').textContent=await check()?'Ядро отвечает на /health.':'API недоступен. Визуальный режим продолжает работать.'};$('clear').onclick=()=>{$('messages').replaceChildren();history=[];sessionId=null;$('notice').textContent='Новый локальный диалог. Сервер создаст отдельную сессию при следующем сообщении.';add('Я готова. Какую вселенную создадим?','axi')};check();
+<script type="module">
+import { createAxiApiClient } from './api-client.mjs';
+const client = createAxiApiClient({ baseUrl: window.AXI_CONFIG?.apiBase });
+window.AXIApi = client;
+let sessionId = null, history = [];
+const $ = id => document.getElementById(id);
+const add = (text, who) => {
+  const el = document.createElement('div');
+  el.className = 'msg ' + who;
+  el.textContent = text;
+  $('messages').append(el);
+  $('messages').scrollTop = $('messages').scrollHeight;
+};
+async function check() {
+  try {
+    await client.health();
+    try {
+      await client.readiness();
+      $('apiStatus').textContent = '● ЯДРО ГОТОВО';
+      $('apiStatus').style.color = '#9af5d3';
+      $('coreLabel').textContent = 'API READY';
+      return true;
+    } catch (error) {
+      $('apiStatus').textContent = error.code === 'not_ready' ? '● API ONLINE · NOT READY' : '● API ONLINE · READY UNKNOWN';
+      $('apiStatus').style.color = '#ffcf9a';
+      $('coreLabel').textContent = error.code === 'not_ready' ? 'BACKEND NOT READY' : 'READINESS UNVERIFIED';
+      return false;
+    }
+  } catch (error) {
+    $('apiStatus').textContent = '● API НЕ ДОСТУПЕН';
+    $('apiStatus').style.color = '#ffbd9a';
+    $('coreLabel').textContent = error.code.toUpperCase();
+    return false;
+  }
+}
+async function send() {
+  const input = $('prompt'), message = input.value.trim();
+  if (!message) return;
+  input.value = '';
+  add(message, 'user');
+  history.push({ role: 'user', content: message });
+  $('send').disabled = true;
+  $('notice').textContent = 'AXI отправляет запрос backend…';
+  try {
+    const data = await client.chat({ message, mode: 'aksi', history: history.slice(-30), sessionId });
+    sessionId = data.session_id;
+    const answer = data.answer;
+    add(answer, 'axi');
+    history.push({ role: 'assistant', content: answer });
+    $('notice').textContent = data.did ? 'Ответ получен. Идентификатор AXI: ' + data.did : 'Ответ получен.';
+  } catch (error) {
+    $('notice').textContent = error.message;
+    add('Сейчас AI-backend не подтвердил ответ. Визуальный мир остаётся доступен; я не буду выдавать ошибку сервера за ответ модели.', 'axi');
+  } finally {
+    $('send').disabled = false;
+    $('prompt').focus();
+  }
+}
+$('send').addEventListener('click', send);
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('openWorld').onclick = () => location.href = './world.html';
+$('newWorld').onclick = () => location.href = './world.html?new=1';
+$('health').onclick = async () => { $('notice').textContent = await check() ? 'Backend liveness и readiness подтверждены.' : 'Backend не готов или readiness не подтверждён.'; };
+$('clear').onclick = () => {
+  $('messages').replaceChildren();
+  history = [];
+  sessionId = null;
+  $('notice').textContent = 'Новый локальный диалог. Сервер создаст отдельную сессию при следующем сообщении.';
+  add('Я готова. Какую вселенную создадим?', 'axi');
+};
+check();
 </script></body></html>
