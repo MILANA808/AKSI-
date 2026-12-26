@@ -51,7 +51,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:3px}
   <div class="field"><label for="speed">Скорость времени <output id="speedOut">1.0×</output></label><input id="speed" type="range" min="0" max="8" step=".1" value="1"></div>
   <div class="field"><label for="orbits">Показывать орбиты <output id="orbitsOut">ВКЛ</output></label><input id="orbits" type="range" min="0" max="1" step="1" value="1"></div>
   <div class="actions">
-    <button class="btn" id="pause">ПАУЗА</button><button class="btn secondary" id="focus">К ЦЕНТРУ</button>
+    <button class="btn" id="pause">ПАУЗА</button><button class="btn secondary" id="focus">ФОКУС</button>
     <button class="btn secondary" id="snapshot">PNG-КАДР</button><button class="btn secondary" id="export">ЭКСПОРТ JSON</button>
     <button class="btn secondary wide" id="reset">СБРОСИТЬ СЦЕНУ</button>
   </div>
@@ -94,7 +94,7 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 root.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=8;controls.maxDistance=155;controls.target.set(0,0,0);
+controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=8;controls.maxDistance=155;controls.target.set(0,0,0);controls.addEventListener("start",()=>{followSelected=false});
 scene.add(new THREE.AmbientLight(0x8095bd,.42));
 const sunLight=new THREE.PointLight(0xffd49a,190,260,1.45);scene.add(sunLight);
 
@@ -132,7 +132,7 @@ const moon=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),new THREE.MeshStan
 earth.add(moon);moon.position.set(.98,0,0);
 
 const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
-let selectedId="earth",paused=false,simTime=0,lastTime=0;
+let selectedId="earth",paused=false,simTime=0,followSelected=true;
 const $=id=>document.getElementById(id);
 function updateInfo(id){
   const body=planetById.get(id);if(!body)return;
@@ -146,7 +146,7 @@ function focusBody(id){
   const body=planetById.get(id);if(!body)return;
   updateInfo(id);
   const target=id==="sun"?new THREE.Vector3(0,0,0):planetMeshes.get(id).position.clone();
-  controls.target.copy(target);
+  controls.target.copy(target);followSelected=true;
   const distance=Math.max(10,body.radius*7+8);
   camera.position.copy(target).add(new THREE.Vector3(distance*.65,distance*.45,distance));
   controls.update();
@@ -165,6 +165,7 @@ function animate(){
  requestAnimationFrame(animate);
  const delta=Math.min(clock.getDelta(),.05),speed=Number($("speed").value);
  if(!paused){simTime+=delta*speed;for(const body of bodies){if(body.id==="sun")continue;const mesh=planetMeshes.get(body.id);const angular=.11/Math.sqrt(body.period);const angle=body.phase+simTime*angular;mesh.position.set(Math.cos(angle)*body.orbit,Math.sin(angle*.45)*.12,Math.sin(angle)*body.orbit);mesh.rotation.y+=delta*speed*(.12+body.radius*.025)}moon.position.set(Math.cos(simTime*1.4)*.98,0,Math.sin(simTime*1.4)*.98);sunMesh.rotation.y+=delta*.035;sunGlow.rotation.y-=delta*.012}
+ if(followSelected){const target=selectedId==="sun"?new THREE.Vector3(0,0,0):planetMeshes.get(selectedId).position;const shift=target.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(target)}
  controls.update();renderer.render(scene,camera);
 }
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
