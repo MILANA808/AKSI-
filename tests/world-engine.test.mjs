@@ -57,3 +57,8 @@ test("procedural relief does not depend on ambient random state", () => {
   const engine = readFileSync(new URL("../world-engine.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(engine, /Math\.random/);
 });
+
+test("vegetation instances are offset by their scaled half-height", () => {
+  const engine = readFileSync(new URL("../world-engine.mjs", import.meta.url), "utf8");
+  assert.match(engine, /radius \+ height \+ 0\.035 \+ 0\.31 \* scale/);
+});
