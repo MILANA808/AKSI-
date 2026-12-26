@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050711">
+<meta name="description" content="AXI procedural planet prototype: deterministic terrain, oceans, biomes, forests, settlements, atmosphere and orbital motion.">
+<title>AXI — Procedural Planet</title>
+<style>
+:root{color-scheme:dark;--bg:#050711;--panel:rgba(8,14,29,.82);--line:rgba(150,180,255,.18);--cyan:#79eaff;--muted:#94a2bf}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#edf5ff;font-family:Manrope,system-ui,sans-serif}
+#space{position:fixed;inset:0}canvas{display:block}
+.top{position:fixed;z-index:2;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:18px 26px;background:linear-gradient(180deg,#050711d9,transparent)}
+.brand{font:700 13px "DM Mono",monospace;letter-spacing:.24em}.brand small{display:block;margin-top:5px;font-size:9px;color:var(--muted);letter-spacing:.14em}
+.top a{color:#b9d8ff;text-decoration:none;font:10px "DM Mono",monospace}
+.panel{position:fixed;z-index:3;right:22px;top:90px;width:300px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(18px);box-shadow:0 20px 80px #0009}
+.panel h1{font-size:15px;letter-spacing:.08em;margin:0 0 6px}.sub{font:9px "DM Mono",monospace;color:var(--muted);line-height:1.7;margin-bottom:18px}
+.field{margin:14px 0}.field label{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#c2cee3;margin-bottom:8px}.field output{color:var(--cyan);font:10px "DM Mono",monospace}
+input{width:100%;accent-color:var(--cyan)}input[type=number]{background:#0b1428;border:1px solid var(--line);border-radius:7px;padding:9px;color:#edf5ff;font:12px "DM Mono",monospace}
+input[type=range]{height:3px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.btn{border:1px solid #7be9ff55;border-radius:8px;padding:10px 8px;background:linear-gradient(120deg,#17405a,#28234e);color:#f1fbff;font:600 10px Manrope;cursor:pointer}.btn.secondary{background:#ffffff08;border-color:var(--line);color:#c1cce0}.wide{grid-column:1/-1}
+.stats{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font:9px/1.8 "DM Mono",monospace;color:#9eacc7}.stats strong{color:#c8f6ff;font-weight:400}
+.legend{position:fixed;z-index:2;left:24px;bottom:22px;color:#8d9ab5;font:9px/1.8 "DM Mono",monospace;letter-spacing:.04em;pointer-events:none}
+@media(max-width:650px){.top{padding:14px}.panel{top:auto;bottom:16px;right:12px;width:min(280px,calc(100vw - 24px));padding:14px}.legend{display:none}.field{margin:9px 0}.actions{margin-top:10px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="space"></div>
+<header class="top"><div class="brand">AXI <small>WORLD ENGINE / PLANET LAB</small></div><a href="./world.html">← LIVING UNIVERSE</a></header>
+<aside class="panel">
+<h1>ПРОЦЕДУРНАЯ ПЛАНЕТА</h1>
+<div class="sub">Детерминированный рельеф · океан · биомы · леса · огни поселений · атмосфера · спутник</div>
+<div class="field"><label for="seed">Seed планеты</label><input id="seed" type="number" min="1" max="2147483646" step="1" value="20261227"></div>
+<div class="field"><label for="clouds">Облачность <output id="cloudsOut">62%</output></label><input id="clouds" type="range" min="0" max="100" value="62"></div>
+<div class="field"><label for="time">Время суток <output id="timeOut">12:00</output></label><input id="time" type="range" min="0" max="24" step="1" value="12"></div>
+<div class="field"><label for="motion">Вращение <output id="motionOut">65%</output></label><input id="motion" type="range" min="0" max="100" value="65"></div>
+<div class="actions">
+<button class="btn wide" id="generate">✦ СОЗДАТЬ ПЛАНЕТУ</button>
+<button class="btn secondary" id="snapshot">PNG-КАДР</button>
+<button class="btn secondary" id="export">ЭКСПОРТ JSON</button>
+</div>
+<div class="stats" id="stats">Готовлю геологическую модель…</div>
+</aside>
+<div class="legend">DRAG — ORBIT CAMERA<br>SCROLL — CHANGE DISTANCE<br>SEED — REPRODUCIBLE TERRAIN</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createProceduralPlanet } from "./world-engine.mjs";
+
+const root = document.getElementById("space");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030611);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 900);
+camera.position.set(0, 9, 58);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+root.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.04;
+controls.minDistance = 24;
+controls.maxDistance = 130;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.12;
+const ambient = new THREE.AmbientLight(0x8199c7, 0.35);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffe2b5, 1.8);
+sun.position.set(35, 24, 24);
+sun.castShadow = true;
+scene.add(sun);
+const rim = new THREE.PointLight(0x4a8fff, 48, 150);
+rim.position.set(-34, -10, -22);
+scene.add(rim);
+
+let planet = null;
+let currentSeed = 20261227;
+let currentCloudiness = 0.62;
+const clock = new THREE.Clock();
+
+const starPositions = new Float32Array(6200 * 3);
+let starState = 1701;
+function random() { starState = (Math.imul(starState, 1664525) + 1013904223) >>> 0; return starState / 4294967296; }
+for (let i = 0; i < 6200; i += 1) {
+  const radius = 130 + random() * 420;
+  const y = random() * 2 - 1;
+  const angle = random() * Math.PI * 2;
+  const ring = Math.sqrt(1 - y * y);
+  starPositions[i * 3] = radius * ring * Math.cos(angle);
+  starPositions[i * 3 + 1] = radius * y;
+  starPositions[i * 3 + 2] = radius * ring * Math.sin(angle);
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+const starField = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0x9cb9e8, size: 0.65, transparent: true, opacity: 0.66, depthWrite: false }));
+scene.add(starField);
+
+function updateDaylight() {
+  const hour = Number(document.getElementById("time").value);
+  const angle = ((hour - 6) / 24) * Math.PI * 2;
+  const daylight = Math.max(0, Math.sin(angle));
+  sun.position.set(Math.cos(angle) * 52, Math.sin(angle) * 38, 24);
+  sun.intensity = 0.22 + daylight * 1.8;
+  ambient.intensity = 0.16 + daylight * 0.36;
+  document.getElementById("timeOut").textContent = String(hour).padStart(2, "0") + ":00";
+}
+
+function generate() {
+  currentSeed = Math.max(1, Math.min(2147483646, Math.trunc(Number(document.getElementById("seed").value) || 1)));
+  currentCloudiness = Number(document.getElementById("clouds").value) / 100;
+  document.getElementById("seed").value = String(currentSeed);
+  if (planet) {
+    scene.remove(planet.group);
+    planet.dispose();
+  }
+  planet = createProceduralPlanet(THREE, { seed: currentSeed, radius: 18, segments: 112, cloudiness: currentCloudiness });
+  scene.add(planet.group);
+  const s = planet.stats;
+  const statsNode = document.getElementById("stats");
+  const rows = [
+    ["SEED", String(s.seed)],
+    ["MESH VERTICES", s.vertices.toLocaleString("ru-RU")],
+    ["LAND VERTEX SHARE (EST.)", (s.landRatio * 100).toFixed(1) + "%"],
+    ["CLOUD POINTS", s.cloudPoints.toLocaleString("ru-RU")],
+    ["FOREST INSTANCES", String(s.treeInstances)],
+    ["SETTLEMENT LIGHTS", String(s.cityLights)]
+  ];
+  statsNode.replaceChildren();
+  rows.forEach(([label, value], index) => {
+    if (index) statsNode.append(document.createElement("br"));
+    statsNode.append(document.createTextNode(label + " "));
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+    statsNode.append(strong);
+  });
+  updateDaylight();
+}
+
+document.getElementById("generate").addEventListener("click", generate);
+document.getElementById("clouds").addEventListener("input", event => {
+  document.getElementById("cloudsOut").textContent = event.target.value + "%";
+});
+document.getElementById("time").addEventListener("input", updateDaylight);
+document.getElementById("motion").addEventListener("input", event => {
+  document.getElementById("motionOut").textContent = event.target.value + "%";
+});
+document.getElementById("snapshot").addEventListener("click", () => {
+  renderer.render(scene, camera);
+  const link = document.createElement("a");
+  link.download = "axi-planet-" + currentSeed + ".png";
+  link.href = renderer.domElement.toDataURL("image/png");
+  link.click();
+});
+document.getElementById("export").addEventListener("click", () => {
+  const data = { format: "AXI_PLANET", version: 1, seed: currentSeed, cloudiness: currentCloudiness, timeOfDay: Number(document.getElementById("time").value) };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "axi-planet-" + currentSeed + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (planet) planet.update(clock.getElapsedTime(), Number(document.getElementById("motion").value) / 100);
+  starField.rotation.y -= 0.00008;
+  controls.update();
+  renderer.render(scene, camera);
+}
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+document.getElementById("cloudsOut").textContent = document.getElementById("clouds").value + "%";
+document.getElementById("motionOut").textContent = document.getElementById("motion").value + "%";
+generate();
+animate();
+</script>
+</body>
+</html>
