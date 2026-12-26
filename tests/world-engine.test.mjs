@@ -41,3 +41,11 @@ test("planet lab page is wired to the engine and avoids HTML string injection", 
   assert.match(page, /LAND VERTEX SHARE/);
   assert.doesNotMatch(page, /\.innerHTML\s*=/);
 });
+
+test("planet lab import map resolves Three.js addon bare imports", () => {
+  const page = readFileSync(new URL("../planet.html", import.meta.url), "utf8");
+  assert.match(page, /<script type="importmap">[\s\S]*?"three":/);
+  assert.match(page, /"three\/addons\/":/);
+  assert.match(page, /import \* as THREE from "three"/);
+  assert.match(page, /from "three\/addons\/controls\/OrbitControls\.js"/);
+});
