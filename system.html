@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050711">
+<meta name="description" content="Интерактивная процедурная модель Солнечной системы AXI. Исследуйте Солнце и восемь планет.">
+<title>AXI — Солнечная система</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#040711;--panel:rgba(8,15,31,.82);--line:rgba(139,190,255,.2);--cyan:#77eaff;--muted:#9aa9c4}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eef5ff;font-family:Manrope,system-ui,sans-serif}
+#space{position:fixed;inset:0}canvas{display:block}
+.top{position:fixed;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:16px 26px;background:linear-gradient(180deg,#040711ed,transparent)}
+.brand{font:800 13px "DM Mono",monospace;letter-spacing:.24em}.brand small{display:block;margin-top:4px;font:9px "DM Mono";letter-spacing:.14em;color:var(--muted)}
+nav{display:flex;gap:18px;align-items:center}nav a{color:#c4d8f7;text-decoration:none;font:10px "DM Mono"}nav a[aria-current=page]{color:var(--cyan)}
+.panel{position:fixed;z-index:4;right:22px;top:88px;width:310px;max-height:calc(100vh - 116px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 20px 80px #0009}
+.panel h1{font-size:14px;letter-spacing:.1em;margin:0 0 6px}.sub{font:9px/1.7 "DM Mono";color:var(--muted);margin-bottom:16px}
+.field{margin:13px 0}.field label{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#c5d1e5;margin-bottom:8px}.field output{color:var(--cyan);font:10px "DM Mono"}
+select{width:100%;background:#0b1428;border:1px solid var(--line);border-radius:8px;color:#edf5ff;padding:10px;font:11px Manrope}
+input[type=range]{width:100%;accent-color:var(--cyan);height:3px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.btn{border:1px solid #7be9ff55;border-radius:9px;padding:10px 8px;background:linear-gradient(120deg,#17405a,#28234e);color:#f1fbff;font:600 10px Manrope;cursor:pointer}.btn.secondary{background:#ffffff08;border-color:var(--line);color:#c5d2e8}.wide{grid-column:1/-1}
+.info{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}.info h2{margin:0 0 7px;font-size:17px}.info p{margin:0;color:#b3c0d7;font-size:10px;line-height:1.7}.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.fact{padding:9px;border:1px solid #ffffff12;border-radius:8px;background:#ffffff06}.fact span{display:block;color:var(--muted);font:8px "DM Mono";margin-bottom:5px}.fact b{font:11px "DM Mono";font-weight:500;color:#e6f5ff}
+.notice{margin-top:12px;color:#9aa9c4;font:8px/1.7 "DM Mono"}
+.legend{position:fixed;z-index:2;left:25px;bottom:22px;color:#9aa9c4;font:9px/1.9 "DM Mono";pointer-events:none}
+@media(max-width:700px){.top{padding:13px 15px}.brand{font-size:11px}nav{gap:10px}nav a{font-size:8px}.panel{top:auto;bottom:12px;right:12px;width:min(300px,calc(100vw - 24px));max-height:55vh;padding:13px}.panel h1{font-size:12px}.field{margin:8px 0}.actions{margin-top:9px}.btn{padding:8px 6px}.legend{display:none}.sub{margin-bottom:8px}}
+@media(max-width:380px){nav a:nth-child(2){display:none}.facts{gap:5px}.fact{padding:7px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="space" aria-label="Интерактивная 3D-модель Солнечной системы"></div>
+<header class="top">
+  <div class="brand">AXI <small>SOLAR SYSTEM LAB</small></div>
+  <nav aria-label="Навигация AXI">
+    <a href="./index.html">ГЛАВНАЯ</a>
+    <a href="./world.html">ВСЕЛЕННАЯ</a>
+    <a href="./planet.html">ПЛАНЕТА</a>
+    <a href="./system.html" aria-current="page">СИСТЕМА</a>
+  </nav>
+</header>
+<aside class="panel">
+  <h1>СОЛНЕЧНАЯ СИСТЕМА</h1>
+  <div class="sub">Выбери небесное тело, измени скорость времени и исследуй орбиты. Нажми на планету в сцене, чтобы открыть её карточку.</div>
+  <div class="field"><label for="bodySelect">Небесное тело</label><select id="bodySelect">
+    <option value="sun">Солнце</option><option value="mercury">Меркурий</option><option value="venus">Венера</option><option value="earth" selected>Земля</option><option value="mars">Марс</option><option value="jupiter">Юпитер</option><option value="saturn">Сатурн</option><option value="uranus">Уран</option><option value="neptune">Нептун</option>
+  </select></div>
+  <div class="field"><label for="speed">Скорость времени <output id="speedOut">1.0×</output></label><input id="speed" type="range" min="0" max="8" step=".1" value="1"></div>
+  <div class="field"><label for="orbits">Показывать орбиты <output id="orbitsOut">ВКЛ</output></label><input id="orbits" type="range" min="0" max="1" step="1" value="1"></div>
+  <div class="actions">
+    <button class="btn" id="pause">ПАУЗА</button><button class="btn secondary" id="focus">ФОКУС</button>
+    <button class="btn secondary" id="snapshot">PNG-КАДР</button><button class="btn secondary" id="export">ЭКСПОРТ JSON</button>
+    <button class="btn secondary wide" id="reset">СБРОСИТЬ СЦЕНУ</button>
+  </div>
+  <section class="info" aria-live="polite">
+    <h2 id="bodyName">Земля</h2><p id="bodyDescription">Наш дом. Каменистая планета с жидкой водой на поверхности и атмосферой, поддерживающей известную нам жизнь.</p>
+    <div class="facts">
+      <div class="fact"><span>СРЕДНЕЕ РАССТОЯНИЕ</span><b id="distance">1.00 а.е.</b></div>
+      <div class="fact"><span>ОРБИТАЛЬНЫЙ ПЕРИОД</span><b id="period">1.00 года</b></div>
+      <div class="fact"><span>ДИАМЕТР</span><b id="diameter">12 742 км</b></div>
+      <div class="fact"><span>ТИП</span><b id="kind">Каменистая</b></div>
+    </div>
+  </section>
+  <div class="notice">Модель художественная: расстояния, размеры и темп анимации масштабированы для обзора. Это не точная эфемерида и не гравитационная N-body симуляция.</div>
+</aside>
+<div class="legend">DRAG — ВРАЩАТЬ КАМЕРУ<br>SCROLL — ПРИБЛИЖЕНИЕ<br>CLICK — ВЫБРАТЬ ПЛАНЕТУ</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const bodies = [
+  {id:"sun",name:"Солнце",color:0xffc45e,radius:4.1,orbit:0,period:0,diameter:"1 392 700 км",kind:"Звезда",description:"Звезда в центре нашей планетной системы. Её гравитация удерживает планеты на орбитах, а излучение обеспечивает энергией Землю."},
+  {id:"mercury",name:"Меркурий",color:0x9b948b,radius:.32,orbit:8.1,period:.24,phase:.3,diameter:"4 879 км",kind:"Каменистая",description:"Самая маленькая планета и ближайшая к Солнцу. У Меркурия почти нет атмосферы, способной удерживать тепло."},
+  {id:"venus",name:"Венера",color:0xe5b879,radius:.58,orbit:9.8,period:.62,phase:2.1,diameter:"12 104 км",kind:"Каменистая",description:"Планета с плотной атмосферой из углекислого газа и чрезвычайно сильным парниковым эффектом."},
+  {id:"earth",name:"Земля",color:0x4c9ee8,radius:.62,orbit:11.4,period:1,phase:4.4,diameter:"12 742 км",kind:"Каменистая",description:"Наш дом. Каменистая планета с жидкой водой на поверхности и атмосферой, поддерживающей известную нам жизнь."},
+  {id:"mars",name:"Марс",color:0xc66b4b,radius:.43,orbit:13.8,period:1.88,phase:1.2,diameter:"6 779 км",kind:"Каменистая",description:"Холодный пустынный мир с вулканами, каньонами и следами древней жидкой воды."},
+  {id:"jupiter",name:"Юпитер",color:0xd6b18b,radius:2.15,orbit:20.3,period:11.86,phase:3.3,diameter:"139 820 км",kind:"Газовый гигант",description:"Крупнейшая планета Солнечной системы. Газовый гигант с мощными атмосферными полосами и Большим красным пятном."},
+  {id:"saturn",name:"Сатурн",color:0xd9c18c,radius:1.82,orbit:27.1,period:29.45,phase:5.1,diameter:"116 460 км",kind:"Газовый гигант",description:"Газовый гигант, знаменитый яркой системой ледяных и каменных колец."},
+  {id:"uranus",name:"Уран",color:0x83d5d8,radius:1.16,orbit:37.2,period:84.0,phase:2.8,diameter:"50 724 км",kind:"Ледяной гигант",description:"Ледяной гигант с необычным сильным наклоном оси вращения."},
+  {id:"neptune",name:"Нептун",color:0x4778dc,radius:1.12,orbit:49.0,period:164.8,phase:0.7,diameter:"49 244 км",kind:"Ледяной гигант",description:"Далёкий ледяной гигант с динамичной атмосферой и очень сильными ветрами."}
+];
+
+const root=document.getElementById("space");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x030611);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);
+camera.position.set(0,42,78);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+root.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=8;controls.maxDistance=155;controls.target.set(0,0,0);controls.addEventListener("start",()=>{followSelected=false});
+scene.add(new THREE.AmbientLight(0x8095bd,.42));
+const sunLight=new THREE.PointLight(0xffd49a,190,260,1.45);scene.add(sunLight);
+
+let seed=20261227;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const starPositions=new Float32Array(7200*3);
+for(let i=0;i<7200;i++){const r=90+random()*280,a=random()*Math.PI*2,z=random()*2-1,q=Math.sqrt(1-z*z);starPositions[i*3]=r*q*Math.cos(a);starPositions[i*3+1]=r*z;starPositions[i*3+2]=r*q*Math.sin(a)}
+const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute("position",new THREE.BufferAttribute(starPositions,3));
+scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xb9d8ff,size:.22,transparent:true,opacity:.72,depthWrite:false})));
+
+const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(4.1,48,48),new THREE.MeshBasicMaterial({color:0xffc45e}));
+scene.add(sunMesh);
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(5.2,40,40),new THREE.MeshBasicMaterial({color:0xffa43c,transparent:true,opacity:.12,side:THREE.BackSide}));
+scene.add(sunGlow);
+
+const planetMeshes=new Map();
+const orbitMeshes=[];
+const planetById=new Map(bodies.map(body=>[body.id,body]));
+for(const body of bodies.filter(item=>item.id!=="sun")){
+  const orbitGeometry=new THREE.BufferGeometry().setFromPoints(Array.from({length:240},(_,i)=>new THREE.Vector3(Math.cos(i/239*Math.PI*2)*body.orbit,0,Math.sin(i/239*Math.PI*2)*body.orbit)));
+  const orbitLine=new THREE.LineLoop(orbitGeometry,new THREE.LineBasicMaterial({color:0x6b87b5,transparent:true,opacity:.27}));
+  scene.add(orbitLine);orbitMeshes.push(orbitLine);
+  const material=new THREE.MeshStandardMaterial({color:body.color,roughness:.82,metalness:.02});
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(body.radius,32,24),material);
+  mesh.userData.bodyId=body.id;scene.add(mesh);planetMeshes.set(body.id,mesh);
+  if(body.id==="saturn"){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.45,.42,3,90),new THREE.MeshStandardMaterial({color:0xc8b58e,roughness:.95,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+    ring.rotation.x=Math.PI/2;mesh.add(ring);
+  }
+}
+const earth=planetMeshes.get("earth");
+const moonOrbit=new THREE.Mesh(new THREE.TorusGeometry(.98,.008,4,80),new THREE.MeshBasicMaterial({color:0x8da6cc,transparent:true,opacity:.45}));
+moonOrbit.rotation.x=Math.PI/2;earth.add(moonOrbit);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),new THREE.MeshStandardMaterial({color:0xb8becb,roughness:1}));
+earth.add(moon);moon.position.set(.98,0,0);
+
+const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+let selectedId="earth",paused=false,simTime=0,followSelected=true;
+const $=id=>document.getElementById(id);
+function updateInfo(id){
+  const body=planetById.get(id);if(!body)return;
+  selectedId=id;$("bodySelect").value=id;$("bodyName").textContent=body.name;$("bodyDescription").textContent=body.description;
+  $("distance").textContent=body.id==="sun"?"—":(body.orbit===11.4?"1.00":({mercury:"0.39",venus:"0.72",earth:"1.00",mars:"1.52",jupiter:"5.20",saturn:"9.58",uranus:"19.2",neptune:"30.05"}[id]))+" а.е.";
+  $("period").textContent=body.id==="sun"?"—":body.period.toLocaleString("ru-RU")+" года";
+  $("diameter").textContent=body.diameter;$("kind").textContent=body.kind;
+  for(const [key,mesh] of planetMeshes){mesh.material.emissive.setHex(key===id?0x17233c:0x000000);mesh.material.emissiveIntensity=key===id?.65:0}
+}
+function focusBody(id){
+  const body=planetById.get(id);if(!body)return;
+  updateInfo(id);
+  const target=id==="sun"?new THREE.Vector3(0,0,0):planetMeshes.get(id).position.clone();
+  controls.target.copy(target);followSelected=true;
+  const distance=Math.max(10,body.radius*7+8);
+  camera.position.copy(target).add(new THREE.Vector3(distance*.65,distance*.45,distance));
+  controls.update();
+}
+$("bodySelect").addEventListener("change",event=>focusBody(event.target.value));
+$("speed").addEventListener("input",event=>{$("speedOut").textContent=Number(event.target.value).toFixed(1)+"×"});
+$("orbits").addEventListener("input",event=>{const visible=event.target.value==="1";orbitMeshes.forEach(line=>line.visible=visible);$("orbitsOut").textContent=visible?"ВКЛ":"ВЫКЛ"});
+$("pause").addEventListener("click",()=>{paused=!paused;$("pause").textContent=paused?"ПРОДОЛЖИТЬ":"ПАУЗА"});
+$("focus").addEventListener("click",()=>focusBody(selectedId));
+$("reset").addEventListener("click",()=>{simTime=0;paused=false;$("speed").value="1";$("speedOut").textContent="1.0×";$("orbits").value="1";$("orbits").dispatchEvent(new Event("input"));$("pause").textContent="ПАУЗА";camera.position.set(0,42,78);controls.target.set(0,0,0);controls.update();focusBody("earth")});
+$("snapshot").addEventListener("click",()=>{renderer.render(scene,camera);const link=document.createElement("a");link.download="axi-solar-system.png";link.href=renderer.domElement.toDataURL("image/png");link.click()});
+$("export").addEventListener("click",()=>{const data={format:"AXI_SOLAR_SYSTEM_SCENE",version:1,createdAt:new Date().toISOString(),selectedBody:selectedId,simulation:{time:simTime,speed:Number($("speed").value),paused,orbitsVisible:$("orbits").value==="1"},model:"illustrative-scaled-orbits-not-nbody"};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="axi-solar-system.json";link.click();URL.revokeObjectURL(url)});
+renderer.domElement.addEventListener("click",event=>{const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects([...planetMeshes.values(),sunMesh],false);if(hits.length){const id=hits[0].object===sunMesh?"sun":hits[0].object.userData.bodyId;if(id)focusBody(id)}});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const delta=Math.min(clock.getDelta(),.05),speed=Number($("speed").value);
+ if(!paused){simTime+=delta*speed;for(const body of bodies){if(body.id==="sun")continue;const mesh=planetMeshes.get(body.id);const angular=.11/Math.sqrt(body.period);const angle=body.phase+simTime*angular;mesh.position.set(Math.cos(angle)*body.orbit,Math.sin(angle*.45)*.12,Math.sin(angle)*body.orbit);mesh.rotation.y+=delta*speed*(.12+body.radius*.025)}moon.position.set(Math.cos(simTime*1.4)*.98,0,Math.sin(simTime*1.4)*.98);sunMesh.rotation.y+=delta*.035;sunGlow.rotation.y-=delta*.012}
+ if(followSelected){const target=selectedId==="sun"?new THREE.Vector3(0,0,0):planetMeshes.get(selectedId).position;const shift=target.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(target)}
+ controls.update();renderer.render(scene,camera);
+}
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateInfo("earth");animate();
+</script>
+</body>
+</html>
