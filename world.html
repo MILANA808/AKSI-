@@ -62,12 +62,13 @@ select{width:100%;background:#0c1326;border:1px solid var(--line);color:#dce7ff;
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { createWorldProjectStore } from './world-projects.mjs';
-import { createAxiApiClient } from './api-client.mjs';
+import { createAxiApiClient, createSessionRevocationQueue } from './api-client.mjs';
 let axiApi=null;
 try{axiApi=createAxiApiClient({baseUrl:window.AXI_CONFIG?.apiBase})}
 catch(error){console.warn('AXI account API is unavailable; local world mode remains active.',error)}
 function requireAxiApi(){if(!axiApi)throw new Error('Серверный API не настроен или недоступен. Локальный режим продолжает работать.');return axiApi}
 let bearerToken=null,accountUser=null,remoteProject=null;
+const sessionRevocations=createSessionRevocationQueue(token=>requireAxiApi().logout(token));
 let remoteSelectionGeneration=0,remoteListGeneration=0,remoteSelectionPending=false;
 let authRequestGeneration=0,remoteSaveInFlight=false;
 function selectionStillCurrent(token,generation,id){return bearerToken===token&&remoteSelectionGeneration===generation&&document.getElementById('remoteWorldLibrary').value===id;}
@@ -129,7 +130,7 @@ function beginAuthenticationRequest(){
  remoteSelectionGeneration+=1;remoteListGeneration+=1;remoteSelectionPending=false;
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Выполняю вход…',''));
  document.getElementById('saveRemoteWorld').disabled=true;
- if(previousToken&&axiApi)requireAxiApi().logout(previousToken).catch(()=>{});
+ if(previousToken){sessionRevocations.enqueue(previousToken);void sessionRevocations.retry();}
  return request;
 }
 async function refreshRemoteLibrary(){
@@ -148,8 +149,9 @@ async function refreshRemoteLibrary(){
 }
 async function revokeSupersededAuthentication(result){
  if(!result?.token)return;
- try{await requireAxiApi().logout(result.token)}
- catch(error){console.warn('Unable to revoke superseded authentication session:',error.message)}
+ sessionRevocations.enqueue(result.token);
+ const outcome=await sessionRevocations.retry();
+ if(outcome.remaining)console.warn('Some superseded sessions remain pending revocation:',outcome.remaining);
 }
 async function establishAccount(result,requestGeneration){
  if(requestGeneration!==authRequestGeneration)return false;
@@ -158,6 +160,8 @@ async function establishAccount(result,requestGeneration){
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Загружаю серверные миры…',''));
  setAccountStatus('Вход выполнен: '+(accountUser.username||accountUser.id)+'. Токен действует только в памяти этой вкладки.');
  try{await refreshRemoteLibrary()}catch(error){if(requestGeneration===authRequestGeneration&&bearerToken===result.token)setAccountStatus('Вход выполнен, но список миров не загрузился: '+error.message)}
+ const revocation=await sessionRevocations.retry();
+ if(revocation.remaining&&requestGeneration===authRequestGeneration&&bearerToken===result.token)setAccountStatus('Вход выполнен. Предыдущую серверную сессию пока не удалось отозвать; нажми «Выйти из аккаунта», чтобы повторить попытку.');
  return requestGeneration===authRequestGeneration&&bearerToken===result.token;
 }
 document.getElementById('accountLogin').onclick=async()=>{
@@ -184,10 +188,12 @@ document.getElementById('accountLogout').onclick=async()=>{
  document.getElementById("saveRemoteWorld").disabled=remoteSaveInFlight;
  document.getElementById('accountPassword').value='';
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Войдите, чтобы увидеть серверные миры',''));
- if(!token||!axiApi){setAccountStatus('Локальный выход выполнен. Сессионный токен удалён из памяти страницы.');return}
- setAccountStatus('Локальный выход выполнен; отзываю серверную сессию…');
- try{await requireAxiApi().logout(token);setAccountStatus('Выход выполнен. Токен удалён из памяти страницы.')}
- catch(error){setAccountStatus('Локальный выход выполнен; серверный отзыв сессии не подтверждён: '+error.message)}
+ if(token)sessionRevocations.enqueue(token);
+ if(!axiApi){setAccountStatus('Локальный выход выполнен. Серверный отзыв недоступен без API.');return}
+ setAccountStatus('Локальный выход выполнен; проверяю отзыв серверных сессий…');
+ const outcome=await sessionRevocations.retry();
+ if(outcome.remaining)setAccountStatus('Локальный выход выполнен, но отзыв '+outcome.remaining+' серверных сессий не подтверждён. Токены оставлены в памяти для повторной попытки; нажми «Выйти из аккаунта» ещё раз.');
+ else setAccountStatus('Выход выполнен. Все ожидавшие отзыва серверные сессии подтверждены.');
 };
 document.getElementById('remoteWorldLibrary').onchange=async()=>{
  const select=document.getElementById('remoteWorldLibrary');
