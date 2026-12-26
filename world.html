@@ -63,7 +63,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { createWorldProjectStore } from './world-projects.mjs';
 import { createAxiApiClient } from './api-client.mjs';
-const axiApi=createAxiApiClient({baseUrl:window.AXI_CONFIG?.apiBase});
+let axiApi=null;
+try{axiApi=createAxiApiClient({baseUrl:window.AXI_CONFIG?.apiBase})}
+catch(error){console.warn('AXI account API is unavailable; local world mode remains active.',error)}
+function requireAxiApi(){if(!axiApi)throw new Error('Серверный API не настроен или недоступен. Локальный режим продолжает работать.');return axiApi}
 let bearerToken=null,accountUser=null,remoteProject=null;
 const worldProjectStore=createWorldProjectStore(window.localStorage);
 const root=document.getElementById('universe');
@@ -114,10 +117,11 @@ document.getElementById('loadWorld').onclick=()=>{const id=document.getElementBy
 document.getElementById('exportWorld').onclick=()=>downloadJson('axi-world-'+seed+'.json',{format:'AXI_WORLD',version:1,world:currentConfig()});
 
 function setAccountStatus(message){document.getElementById('accountStatus').textContent=message}
+if(!axiApi)setAccountStatus('Серверный API не настроен. Локальная вселенная и локальная библиотека продолжают работать.');
 function accountCredentials(){return {username:document.getElementById('accountUsername').value,password:document.getElementById('accountPassword').value}}
 async function refreshRemoteLibrary(){
  if(!bearerToken)throw new Error('Сначала войди в аккаунт');
- const projects=await axiApi.listWorldProjects(bearerToken),select=document.getElementById('remoteWorldLibrary');
+ const projects=await requireAxiApi().listWorldProjects(bearerToken),select=document.getElementById('remoteWorldLibrary');
  select.replaceChildren();
  if(!projects.length){const option=document.createElement('option');option.value='';option.textContent='На сервере пока нет миров';select.append(option)}
  else for(const project of projects){const option=document.createElement('option');option.value=project.id;option.textContent=project.title+' · v'+project.version;select.append(option)}
@@ -130,23 +134,23 @@ async function establishAccount(result){
  await refreshRemoteLibrary();
 }
 document.getElementById('accountLogin').onclick=async()=>{
- try{const result=await axiApi.login(accountCredentials());await establishAccount(result);toast('Вход выполнен')}
+ try{const result=await requireAxiApi().login(accountCredentials());await establishAccount(result);toast('Вход выполнен')}
  catch(error){setAccountStatus('Ошибка входа: '+error.message);toast('Не удалось войти')}
 };
 document.getElementById('accountRegister').onclick=async()=>{
- try{const credentials=accountCredentials();const result=await axiApi.register({...credentials,email:document.getElementById('accountEmail').value});await establishAccount(result);toast('Аккаунт создан')}
+ try{const credentials=accountCredentials();const result=await requireAxiApi().register({...credentials,email:document.getElementById('accountEmail').value});await establishAccount(result);toast('Аккаунт создан')}
  catch(error){setAccountStatus('Ошибка регистрации: '+error.message);toast('Не удалось зарегистрироваться')}
 };
 document.getElementById('accountLogout').onclick=async()=>{
  const token=bearerToken;bearerToken=null;accountUser=null;remoteProject=null;
- try{await axiApi.logout(token)}catch(error){setAccountStatus('Локальный выход выполнен; серверный отзыв сессии не подтверждён: '+error.message);return}
+ try{await requireAxiApi().logout(token)}catch(error){setAccountStatus('Локальный выход выполнен; серверный отзыв сессии не подтверждён: '+error.message);return}
  setAccountStatus('Выход выполнен. Токен удалён из памяти страницы.');
  document.getElementById('remoteWorldLibrary').replaceChildren(new Option('Войдите, чтобы увидеть серверные миры',''));
 };
 document.getElementById('remoteWorldLibrary').onchange=async()=>{
  const id=document.getElementById('remoteWorldLibrary').value;
  if(!id||!bearerToken){remoteProject=null;return}
- try{remoteProject=await axiApi.getWorldProject(bearerToken,id);setAccountStatus('Выбран '+remoteProject.title+' · версия '+remoteProject.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».')}
+ try{remoteProject=await requireAxiApi().getWorldProject(bearerToken,id);setAccountStatus('Выбран '+remoteProject.title+' · версия '+remoteProject.version+'. Текущая сцена не изменена до нажатия «Загрузить мир».')}
  catch(error){remoteProject=null;setAccountStatus('Не удалось выбрать проект: '+error.message)}
 };
 document.getElementById('refreshRemoteWorlds').onclick=async()=>{
@@ -159,8 +163,8 @@ document.getElementById('saveRemoteWorld').onclick=async()=>{
   const title=currentWorldName==='Без названия'?'Мир AXI '+String(worldCount).padStart(3,'0'):currentWorldName;
   const payload={title,description:'AXI Living Universe world',snapshot:currentConfig(title)};
   if(remoteProject){
-   remoteProject=await axiApi.updateWorldProject(bearerToken,remoteProject.id,{...payload,expected_version:remoteProject.version});
-  }else remoteProject=await axiApi.createWorldProject(bearerToken,payload);
+   remoteProject=await requireAxiApi().updateWorldProject(bearerToken,remoteProject.id,{...payload,expected_version:remoteProject.version});
+  }else remoteProject=await requireAxiApi().createWorldProject(bearerToken,payload);
   currentWorldName=remoteProject.title;await refreshRemoteLibrary();
   setAccountStatus('Сохранено на сервере: '+remoteProject.title+' · версия '+remoteProject.version+'.');
   toast('Серверная версия сохранена');
@@ -170,7 +174,7 @@ document.getElementById('loadRemoteWorld').onclick=async()=>{
  try{
   if(!bearerToken)throw new Error('Сначала войди в аккаунт');
   const id=document.getElementById('remoteWorldLibrary').value;if(!id)throw new Error('Выбери серверный мир');
-  remoteProject=await axiApi.getWorldProject(bearerToken,id);
+  remoteProject=await requireAxiApi().getWorldProject(bearerToken,id);
   buildWorld({...remoteProject.snapshot,name:remoteProject.title});currentWorldName=remoteProject.title;
   setAccountStatus('Загружен '+remoteProject.title+' · версия '+remoteProject.version+'.');
   toast('Серверный мир загружен');
@@ -181,7 +185,7 @@ document.getElementById('restoreRemoteVersion').onclick=async()=>{
   if(!bearerToken)throw new Error('Сначала войди в аккаунт');
   if(!remoteProject)throw new Error('Сначала выбери и загрузи серверный мир');
   const version=Number(document.getElementById('restoreVersion').value);
-  const historical=await axiApi.getWorldProjectVersion(bearerToken,remoteProject.id,version);
+  const historical=await requireAxiApi().getWorldProjectVersion(bearerToken,remoteProject.id,version);
   buildWorld({...historical.snapshot,name:remoteProject.title});currentWorldName=remoteProject.title;
   setAccountStatus('Загружен снимок версии '+version+'. Это не перезаписало историю; нажми «Сохранить в аккаунт», чтобы создать новую версию на его основе.');
   toast('Исторический снимок загружен');
