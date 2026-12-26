@@ -144,15 +144,16 @@ export function createProceduralPlanet(THREE, options = {}) {
   // Stylized, deterministic storm fronts: a visual weather layer, not a
   // physically simulated climate model.
   const stormPositions = [];
+  const stormRandom = seededRandom((seed ^ 0x9e3779b9) >>> 0);
   const stormCount = Math.floor(1500 * weatherIntensity);
   for (let i = 0; i < stormCount; i += 1) {
-    const y = random() * 2 - 1;
-    const angle = random() * Math.PI * 2;
+    const y = stormRandom() * 2 - 1;
+    const angle = stormRandom() * Math.PI * 2;
     const ring = Math.sqrt(1 - y * y);
     const x = ring * Math.cos(angle), z = ring * Math.sin(angle);
     const coverage = fbm3(x * 4.2 + 43, y * 4.2 + 17, z * 4.2 - 29, (seed + 809) | 0);
     if (coverage > -0.12) {
-      const r = radius * (1.052 + random() * 0.012);
+      const r = radius * (1.052 + stormRandom() * 0.012);
       stormPositions.push(x * r, y * r, z * r);
     }
   }
