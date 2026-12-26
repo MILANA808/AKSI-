@@ -186,3 +186,24 @@ test("remote world selection ignores stale asynchronous responses", () => {
   assert.match(world, /remoteSelectionPending/);
   assert.match(world, /Выбор проекта изменился во время загрузки/);
 });
+
+test("save responses cannot replace a newer remote project selection", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("document.getElementById('saveRemoteWorld').onclick=async()=>{");
+  const end = world.indexOf("document.getElementById('loadRemoteWorld').onclick=async()=>{", start);
+  const saveHandler = world.slice(start, end);
+  assert.match(world, /function selectionStillCurrent\(token,generation,id\)/);
+  assert.match(saveHandler, /if\(selectionStillCurrent\(tokenAtStart,generationAtStart,selectedId\)\)/);
+  assert.match(saveHandler, /if\(bearerToken===tokenAtStart\)/);
+});
+
+test("historical restore checks account and selection before applying the snapshot", () => {
+  const world = readFileSync(new URL("../world.html", import.meta.url), "utf8");
+  const start = world.indexOf("document.getElementById('restoreRemoteVersion').onclick=async()=>{");
+  const end = world.indexOf("document.getElementById('generate').onclick=buildWorld;", start);
+  const restoreHandler = world.slice(start, end);
+  const guard = restoreHandler.indexOf("if(!selectionStillCurrent(tokenAtStart,generationAtStart,selectedId)");
+  const apply = restoreHandler.indexOf("buildWorld(");
+  assert.ok(guard >= 0 && apply > guard, "the snapshot must not be applied before the selection guard");
+  assert.match(restoreHandler, /remoteProject\?\.id!==projectAtStart\.id/);
+});
