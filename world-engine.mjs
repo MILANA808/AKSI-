@@ -161,6 +161,7 @@ export function createProceduralPlanet(THREE, options = {}) {
     treeCount += 1;
   }
   trees.count = treeCount;
+  trees.instanceMatrix.needsUpdate = true;
   trees.name = "vegetation-instances";
   group.add(trees);
 
