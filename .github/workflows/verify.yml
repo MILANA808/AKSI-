@@ -52,6 +52,28 @@ jobs:
           assert "aksi-backend-4v6n.onrender.com" not in source
           print("AKSI frontend and agent bridge share the configured API origin: OK")
           PY
+      - name: Validate SEO and agent discovery documents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root = Path(".")
+          home = (root / "index.html").read_text(encoding="utf-8")
+          agents = (root / "agents.html").read_text(encoding="utf-8")
+          robots = (root / "robots.txt").read_text(encoding="utf-8")
+          assert 'rel="canonical" href="https://axi-living-universe.onrender.com/"' in home
+          assert 'rel="canonical" href="https://axi-living-universe.onrender.com/agents.html"' in agents
+          assert 'href="./agents.html"' in home
+          assert "A2A 1.0" in agents and "/.well-known/agent-card.json" in agents
+          assert "Sitemap: https://axi-living-universe.onrender.com/sitemap.xml" in robots
+          tree = ET.parse(root / "sitemap.xml")
+          ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [node.text for node in tree.findall(".//s:loc", ns)]
+          assert len(urls) >= 5 and len(urls) == len(set(urls))
+          assert "https://axi-living-universe.onrender.com/agents.html" in urls
+          assert (root / "llms.txt").exists()
+          print(f"SEO and agent discovery documents: OK ({len(urls)} sitemap URLs)")
+          PY
       - name: Check browser modules
         run: node --check world-projects.mjs && node --check api-client.mjs
       - name: Test browser modules
