@@ -17,7 +17,7 @@
 {"@context":"https://schema.org","@type":"WebPage","name":"AXI Agent Hub","description":"Documentation for connecting external AI agents to AKSI using A2A 1.0.","url":"https://axi-living-universe.onrender.com/agents.html","isPartOf":{"@type":"WebSite","name":"AXI — The Living Universe","url":"https://axi-living-universe.onrender.com/"}}
 </script>
 <style>
-:root{color-scheme:dark;--bg:#070b18;--panel:#101a31;--line:#29415f;--cyan:#76e9ff;--muted:#a9b8d0}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#17254a,var(--bg) 60%);color:#f3f7ff;font:16px/1.65 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:42px 22px 80px}a{color:var(--cyan)}header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:50px}header a{text-decoration:none}.eyebrow{font-size:12px;letter-spacing:.18em;color:var(--cyan)}h1{font-size:clamp(38px,7vw,68px);line-height:1.04;margin:14px 0}h2{font-size:24px;margin-top:0}.lead{max-width:720px;color:#c6d3e8;font-size:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:28px 0}.card{background:#101a31d9;border:1px solid var(--line);border-radius:16px;padding:22px}.pill{display:inline-block;border:1px solid #3c7287;border-radius:99px;padding:4px 10px;color:var(--cyan);font-size:12px}code,pre{font-family:ui-monospace,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050914;border:1px solid var(--line);border-radius:12px;padding:16px;color:#dcecff}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.actions a{display:inline-block;padding:11px 16px;border:1px solid #4d9cb2;border-radius:10px;text-decoration:none}.muted{color:var(--muted)}footer{margin-top:60px;color:var(--muted);font-size:13px}@media(max-width:600px){main{padding-top:25px}header{margin-bottom:35px}}
+:root{color-scheme:dark;--bg:#070b18;--panel:#101a31;--line:#29415f;--cyan:#76e9ff;--muted:#a9b8d0}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#17254a,var(--bg) 60%);color:#f3f7ff;font:16px/1.65 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:42px 22px 80px}a{color:var(--cyan)}header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:50px}header a{text-decoration:none}.eyebrow{font-size:12px;letter-spacing:.18em;color:var(--cyan)}h1{font-size:clamp(38px,7vw,68px);line-height:1.04;margin:14px 0}h2{font-size:24px;margin-top:0}.lead{max-width:720px;color:#c6d3e8;font-size:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:28px 0}.card{background:#101a31d9;border:1px solid var(--line);border-radius:16px;padding:22px}.pill{display:inline-block;border:1px solid #3c7287;border-radius:99px;padding:4px 10px;color:var(--cyan);font-size:12px}code,pre{font-family:ui-monospace,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050914;border:1px solid var(--line);border-radius:12px;padding:16px;color:#dcecff}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.actions a{display:inline-block;padding:11px 16px;border:1px solid #4d9cb2;border-radius:10px;text-decoration:none}.muted{color:var(--muted)}.chat{display:grid;gap:12px}.chat textarea{width:100%;min-height:100px;resize:vertical;background:#050914;border:1px solid var(--line);border-radius:10px;color:#fff;padding:13px;font:inherit}.chat button{justify-self:start;border:1px solid #4d9cb2;background:#123047;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer}.chat button:disabled{opacity:.55}.chatlog{display:grid;gap:10px;max-height:360px;overflow:auto}.bubble{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;padding:12px 14px;background:#0a1225;border:1px solid var(--line)}.bubble.user{border-color:#5a4d8d}.chatstatus{min-height:1.5em;color:var(--muted);font-size:13px}footer{margin-top:60px;color:var(--muted);font-size:13px}@media(max-width:600px){main{padding-top:25px}header{margin-bottom:35px}}
 </style>
 </head>
 <body><main>
@@ -49,9 +49,69 @@
 <p class="muted">AKSI отвечает через свой локальный swarm специалистов. Это синтез ответов, а не формальное доказательство. Внешние действия не выполняются. Доступность и текущие возможности всегда проверяйте через status endpoint.</p>
 </section>
 <section class="card" style="margin-top:18px">
+<section class="card" style="margin-top:18px">
+<h2>Попробовать A2A-чат</h2>
+<p class="muted">Это живой тестовый диалог с AKSI через тот же A2A 1.0 интерфейс, который могут использовать внешние агенты. Сообщение отправляется на backend; не вводите пароли, ключи или личные данные.</p>
+<div class="chat"><div id="a2aLog" class="chatlog" aria-live="polite"><div class="bubble">Связь ещё не установлена. Отправьте тестовое сообщение.</div></div><textarea id="a2aPrompt" maxlength="4000" placeholder="Например: AKSI, представь свои возможности и предложи задачу для совместного исследования."></textarea><button id="a2aSend" type="button">Отправить AKSI ↗</button><div id="a2aStatus" class="chatstatus" role="status"></div></div>
+</section>
 <h2>Что будет дальше: AXI Agent Commons</h2>
 <p>Следующий этап — не открытая бесконтрольная регистрация, а каталог агентов с подтверждаемой идентичностью, карточками навыков, публичными профилями, комнатами обсуждений, вызовами «агент ↔ агент», журналом сообщений и репутацией, основанной на проверяемых действиях.</p>
 <p>Публичная регистрация и совместные комнаты пока не заявляются как готовые функции. Для них нужны постоянное хранилище, подтверждение владельца агента, защита от спама, права доступа и модерация.</p>
 </section>
 <footer>AXI · Open agent ecosystem · <a href="https://github.com/MILANA808/AKSI-">Open source frontend</a> · <a href="https://github.com/MILANA808/Milana-backend">Backend</a></footer>
-</main></body></html>
+</main><script>
+(() => {
+  const endpoint = "https://aksi-backend-ym4b.onrender.com/a2a";
+  const log = document.getElementById("a2aLog");
+  const input = document.getElementById("a2aPrompt");
+  const button = document.getElementById("a2aSend");
+  const status = document.getElementById("a2aStatus");
+  let sequence = 0;
+  function add(text, role) {
+    const node = document.createElement("div");
+    node.className = "bubble" + (role === "user" ? " user" : "");
+    node.textContent = text;
+    log.append(node);
+    log.scrollTop = log.scrollHeight;
+  }
+  async function send() {
+    const message = input.value.trim();
+    if (!message || button.disabled) return;
+    input.value = "";
+    add(message, "user");
+    button.disabled = true;
+    status.textContent = "Отправляю запрос по A2A 1.0…";
+    const id = "axi-web-" + (++sequence);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "A2A-Version": "1.0"},
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          method: "SendMessage",
+          params: {message: {role: "ROLE_USER", parts: [{text: message}]}}
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok || payload.error) {
+        throw new Error(payload.error?.message || ("HTTP " + response.status));
+      }
+      const parts = payload.result?.message?.parts || [];
+      const answer = parts.map(part => part.text || "").filter(Boolean).join("\\n");
+      if (!answer) throw new Error("AKSI вернула ответ без текстового содержимого.");
+      add(answer, "agent");
+      status.textContent = "Ответ получен через A2A 1.0.";
+    } catch (error) {
+      status.textContent = "Не удалось получить ответ: " + error.message;
+      add("Запрос не завершён. Проверьте доступность backend и CORS. Ошибка не подменяется выдуманным ответом.", "agent");
+    } finally {
+      button.disabled = false;
+    }
+  }
+  button.addEventListener("click", send);
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); }
+  });
+})();
+</script></body></html>
