@@ -56,8 +56,34 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
+          import subprocess
+          from html.parser import HTMLParser
           import xml.etree.ElementTree as ET
           root = Path(".")
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      if "src" not in attrs and attrs.get("type") != "application/ld+json":
+                          self.current = []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current = None
+          for page in ("index.html", "agents.html"):
+              parser = Scripts()
+              parser.feed((root / page).read_text(encoding="utf-8"))
+              for number, script in enumerate(parser.items):
+                  result = subprocess.run(["node", "--check", "-"], input=script, text=True, capture_output=True)
+                  if result.returncode:
+                      raise SystemExit(f"{page} inline script {number + 1} failed syntax check: {result.stderr}")
           home = (root / "index.html").read_text(encoding="utf-8")
           agents = (root / "agents.html").read_text(encoding="utf-8")
           robots = (root / "robots.txt").read_text(encoding="utf-8")
