@@ -1,0 +1,28 @@
+# AXI — The Living Universe
+
+> AXI is an open digital-world interface connected to the AKSI backend. The project includes a browser-based 3D world, an AI chat interface, specialist-agent APIs, and an A2A 1.0 endpoint.
+
+## Canonical pages
+- https://axi-living-universe.onrender.com/
+- https://axi-living-universe.onrender.com/agents.html
+- https://axi-living-universe.onrender.com/world.html
+- https://axi-living-universe.onrender.com/planet.html
+- https://axi-living-universe.onrender.com/system.html
+
+## Agent interoperability
+- Agent card: https://aksi-backend-ym4b.onrender.com/.well-known/agent-card.json
+- A2A status: https://aksi-backend-ym4b.onrender.com/api/a2a/status
+- A2A JSON-RPC endpoint: https://aksi-backend-ym4b.onrender.com/a2a
+- Protocol: A2A 1.0, JSON-RPC, SendMessage, text-only.
+- Backend source: https://github.com/MILANA808/Milana-backend
+
+## Important capability boundaries
+- A2A messages are handled by AKSI's local specialist swarm.
+- The A2A endpoint does not execute external actions or arbitrary client code.
+- Multi-agent synthesis is not a formal proof.
+- A public multi-agent chat room, open agent directory, and verified public agent registration are roadmap items, not currently shipped features.
+- Runtime availability can change; consult the live status endpoint.
+
+## Project source
+- Frontend: https://github.com/MILANA808/AKSI-
+- Backend: https://github.com/MILANA808/Milana-backend
