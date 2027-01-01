@@ -82,6 +82,9 @@ select,input[type=range]{width:100%}select{background:#0c1429;border:1px solid v
  <div class="table-wrap"><table class="stats-table" aria-label="Текущая статистика"><tbody>
   <tr><td>Время модели</td><td id="tableTime">0.00 s</td></tr><tr><td>Минимум Z</td><td id="tableMin">—</td></tr><tr><td>Максимум Z</td><td id="tableMax">—</td></tr><tr><td>Среднее Z</td><td id="tableMean">—</td></tr><tr><td>Среднеквадратичное RMS</td><td id="tableRms">—</td></tr>
  </tbody></table></div>
+ <div class="results-head"><span>СРАВНЕНИЕ С ЭТАЛОНОМ</span><button class="btn secondary" id="baselineToggle" type="button" style="padding:6px 8px;font-size:8px">СОХРАНИТЬ ТЕКУЩЕЕ</button></div>
+ <p id="baselineInfo" class="note" style="margin:0 0 8px">Сохрани текущее состояние как эталон, затем меняй параметры и сравнивай разницу.</p>
+ <div class="table-wrap"><table aria-label="Сравнение с эталонным расчётом"><thead><tr><th>Показатель</th><th>База</th><th>Сейчас</th><th>Δ</th></tr></thead><tbody id="comparisonRows"><tr><td colspan="4" style="text-align:left">Эталон не задан</td></tr></tbody></table></div>
  <div class="results-head"><span>ВЫБРАННЫЕ УЗЛЫ ПОВЕРХНОСТИ</span><span> x · y · z</span></div>
  <div class="table-wrap" style="max-height:164px"><table aria-label="Таблица координат поверхности"><thead><tr><th>#</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
  <div class="results-head"><span>ДИНАМИКА ПО ВРЕМЕНИ</span><span>MIN / MEAN / MAX</span></div>
@@ -136,6 +139,7 @@ let hudCanvas = null;
 let hudContext = null;
 let hudPlane = null;
 let hudElapsed = 0;
+let baseline = null;
 const history = [];
 let chartContext = null;
 
@@ -244,6 +248,25 @@ function updateResultTables(sample, stats) {
   if (!last || last.time !== simTime) history.push({time:simTime,min:stats.min,mean:stats.mean,max:stats.max});
   else Object.assign(last,{min:stats.min,mean:stats.mean,max:stats.max});
   if (history.length > 120) history.splice(0,history.length-120);
+  const info = $("baselineInfo");
+  const compareRows = $("comparisonRows");
+  compareRows.replaceChildren();
+  if (!baseline) {
+    info.textContent = "Эталон не задан. Сохрани текущее состояние, затем меняй параметры и сравнивай Δ.";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td"); cell.colSpan = 4; cell.textContent = "Эталон не задан"; cell.style.textAlign = "left"; row.append(cell); compareRows.append(row);
+  } else {
+    const p = baseline.config;
+    info.textContent = baseline.config.model + " · t=" + baseline.time.toFixed(2) + " s · A=" + p.amplitude.toFixed(2) + " · λ=" + p.wavelength.toFixed(1) + " · f=" + p.frequency.toFixed(2);
+    for (const [label,key] of [["MIN","min"],["MAX","max"],["MEAN","mean"],["RMS","rms"]]) {
+      const before = baseline.stats[key], current = stats[key];
+      const row = document.createElement("tr");
+      for (const value of [label,before.toFixed(4),current.toFixed(4),(current-before).toFixed(4)]) {
+        const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+      }
+      compareRows.append(row);
+    }
+  }
   drawHistoryChart();
 }
 
@@ -316,6 +339,18 @@ function updateFromControls() {
 for (const id of ["model", "amplitude", "wavelength", "frequency", "resolution"]) {
   $(id).addEventListener(id === "model" ? "change" : "input", updateFromControls);
 }
+$("baselineToggle").addEventListener("click", () => {
+  if (baseline) {
+    baseline = null;
+    $("baselineToggle").textContent = "СОХРАНИТЬ ТЕКУЩЕЕ";
+    toast("Эталон сравнения сброшен");
+  } else {
+    baseline = { stats: summarizeSurface(lastSample), config: { ...config }, time: simTime };
+    $("baselineToggle").textContent = "СБРОСИТЬ ЭТАЛОН";
+    toast("Эталон сравнения сохранён");
+  }
+  makeSurface();
+});
 $("run").addEventListener("click", () => setRunning(!running));
 $("step").addEventListener("click", () => { setRunning(false); advance(0.05); });
 $("reset").addEventListener("click", () => { simTime = 0; history.length = 0; makeSurface(); toast("Время модели сброшено"); });
