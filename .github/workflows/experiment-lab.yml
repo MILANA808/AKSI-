@@ -13,6 +13,7 @@ on:
       - "system.html"
       - "studio.html"
       - "tests/studio.browser.test.mjs"
+      - "tests/studio.webkit.test.mjs"
       - ".github/workflows/experiment-lab.yml"
   pull_request:
     branches: [main]
@@ -27,6 +28,7 @@ on:
       - "system.html"
       - "studio.html"
       - "tests/studio.browser.test.mjs"
+      - "tests/studio.webkit.test.mjs"
       - ".github/workflows/experiment-lab.yml"
   workflow_dispatch:
 permissions:
@@ -47,6 +49,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+          npx playwright install --with-deps webkit
       - name: Start local static server
         run: |
           python3 -m http.server 4173 > /tmp/aksi-lab-http.log 2>&1 &
@@ -60,3 +63,5 @@ jobs:
         run: node --test tests/experiment-lab.browser.test.mjs
       - name: Run public studio desktop and mobile smoke tests
         run: node --test tests/studio.browser.test.mjs
+      - name: Run public studio desktop and mobile WebKit smoke tests
+        run: node --test tests/studio.webkit.test.mjs
