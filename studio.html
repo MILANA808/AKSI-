@@ -88,7 +88,7 @@ footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:
     const perspective = 480/(480+z*150);
     return { x:w/2+x*perspective, y:h/2+y*perspective, scale:perspective };
   }
-  function draw(t) {
+  function draw(deltaMs=0) {
     const rect = canvas.getBoundingClientRect(), w=rect.width, h=rect.height;
     ctx.clearRect(0,0,w,h);
     const rotation = state.time*.11;
@@ -118,7 +118,7 @@ footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:
     const glow=ctx.createRadialGradient(w*.5,h*.5,2,w*.5,h*.5,Math.min(w,h)*.38);
     glow.addColorStop(0,'rgba(91,129,255,.10)');glow.addColorStop(1,'rgba(7,11,24,0)');
     ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-    if(!state.paused) state.time += Math.min(.05,(t-state.last)/1000||0)*state.speed;
+    if(!state.paused) state.time += Math.min(.05,deltaMs/1000||0)*state.speed;
     byId('sceneTime').textContent=state.time.toFixed(1)+' s';
   }
   function drawBackground(t) {
@@ -136,19 +136,19 @@ footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:
     if(!state.last) state.last=t;
     const dt=t-state.last; state.last=t;
     if(dt>0) state.fps=state.fps?state.fps*.88+(1000/dt)*.12:1000/dt;
-    draw(t);drawBackground(t);
+    draw(dt);drawBackground(t);
     byId('fps').textContent='FPS '+Math.round(state.fps);
     byId('fpsMetric').textContent=Math.round(state.fps)+' fps';
     if(!state.paused) requestAnimationFrame(frame);
   }
   function start(){ if(state.paused)return; state.last=0; requestAnimationFrame(frame); }
-  function setPaused(value){state.paused=value;byId('pause').textContent=value?'▶ ПРОДОЛЖИТЬ':'Ⅱ ПАУЗА';byId('sceneState').textContent=value?'ANIMATION PAUSED':'ANIMATION ACTIVE';if(!value)start();else draw(state.last);}
-  function updateShape(){state.shape=byId('shape').value;byId('modeMetric').textContent=labels[state.shape];byId('sceneName').textContent=labels[state.shape].toUpperCase()+' · ПРОЦЕДУРНАЯ МОДЕЛЬ';draw(state.last);}
-  byId('density').addEventListener('input',e=>{state.density=Number(e.target.value);byId('densityOut').textContent=state.density;makePoints();draw(state.last);});
+  function setPaused(value){state.paused=value;byId('pause').textContent=value?'▶ ПРОДОЛЖИТЬ':'Ⅱ ПАУЗА';byId('sceneState').textContent=value?'ANIMATION PAUSED':'ANIMATION ACTIVE';if(!value)start();else draw();}
+  function updateShape(){state.shape=byId('shape').value;byId('modeMetric').textContent=labels[state.shape];byId('sceneName').textContent=labels[state.shape].toUpperCase()+' · ПРОЦЕДУРНАЯ МОДЕЛЬ';draw();}
+  byId('density').addEventListener('input',e=>{state.density=Number(e.target.value);byId('densityOut').textContent=state.density;makePoints();draw();});
   byId('speed').addEventListener('input',e=>{state.speed=Number(e.target.value);byId('speedOut').textContent=state.speed.toFixed(1)+'×';});
   byId('shape').addEventListener('change',updateShape);
   byId('pause').addEventListener('click',()=>setPaused(!state.paused));
-  byId('randomize').addEventListener('click',()=>{makePoints();state.time=0;draw(state.last);});
+  byId('randomize').addEventListener('click',()=>{makePoints();state.time=0;draw();});
   byId('export').addEventListener('click',()=>{
     const payload={format:'axi-studio-scene-v1',shape:state.shape,density:state.density,speed:state.speed,simulationTime:Number(state.time.toFixed(3)),note:'Procedural browser visualization; not measured physical data.'};
     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
@@ -176,7 +176,7 @@ footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:
   byId('copyCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(byId('code').value);byId('copyCode').textContent='СКОПИРОВАНО';setTimeout(()=>byId('copyCode').textContent='КОПИРОВАТЬ',1400);}catch{byId('copyCode').textContent='НЕТ ДОСТУПА К БУФЕРУ';}});
   window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!state.paused)state.paused=true;}else if(!reducedMotion){state.paused=false;start();}});
-  resize();setPaused(reducedMotion);if(!reducedMotion)start();else draw(0);
+  resize();setPaused(reducedMotion);if(reducedMotion)draw();
 })();
 </script>
 </body></html>
