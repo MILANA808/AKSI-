@@ -103,6 +103,6 @@ test("embedded browser module parses as valid JavaScript", () => {
   assert.notEqual(start, -1, "inline module script is missing");
   assert.notEqual(end, -1, "inline module script is not closed");
   assert.equal(page.indexOf(marker, start + marker.length), -1, "expected exactly one inline module script");
-  const result = spawnSync(process.execPath, ["--check"], { input: page.slice(start + marker.length, end), encoding: "utf8" });
+  const result = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: page.slice(start + marker.length, end), encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout || "embedded module syntax check failed");
 });
