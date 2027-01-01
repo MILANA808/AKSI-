@@ -69,7 +69,7 @@ test("browser lab exposes working run, export, and WebXR controls without unsafe
   }
   assert.match(page, /renderer\.xr\.enabled\s*=\s*true/);
   assert.match(page, /VRButton\.createButton/);
-  assert.match(page, /controller\.addEventListener\('select'/);
+  assert.match(page, /controller\.addEventListener\("select"/);
   assert.match(page, /surfaceToCsv/);
   assert.match(page, /sampleSurface/);
   assert.doesNotMatch(page, /\.innerHTML\s*=|\beval\s*\(|\bnew Function\s*\(/);
