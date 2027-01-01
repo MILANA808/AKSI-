@@ -79,3 +79,16 @@ test("home navigation exposes the experiment laboratory", () => {
   const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(home, /href="\.\/experiment-lab\.html"/);
 });
+
+
+test("live lab renders result tables and a time-series chart linked to the 3D model", () => {
+  const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
+  for (const id of ["resultsPanel", "tableTime", "tableMin", "tableMax", "tableMean", "tableRms", "sampleRows", "historyChart", "liveIndicator"]) {
+    assert.match(page, new RegExp('id="' + id + '"'));
+  }
+  assert.match(page, /function updateResultTables\(sample, stats\)/);
+  assert.match(page, /function drawHistoryChart\(\)/);
+  assert.match(page, /history\.push/);
+  assert.match(page, /surface\.rotation\.y\s*=\s*Math\.sin\(simTime/);
+  assert.match(page, /renderer\.setAnimationLoop/);
+});
