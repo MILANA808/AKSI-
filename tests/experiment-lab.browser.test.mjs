@@ -33,6 +33,9 @@ test("3D lab boots in Chromium and keeps live controls/results usable at desktop
     assert.equal(await page.locator("#sampleRows tr").count() > 0, true);
     assert.equal(await page.locator("#historyChart").count(), 1);
 
+    await page.locator("#baselineToggle").click();
+    assert.match(await page.locator("#baselineInfo").innerText(), /wave/);
+
     const desktopCanvas = await page.locator("#stage canvas").boundingBox();
     assert.ok(desktopCanvas && desktopCanvas.width > 0 && desktopCanvas.height > 0);
 
@@ -47,6 +50,9 @@ test("3D lab boots in Chromium and keeps live controls/results usable at desktop
     );
     const afterParameterChange = await page.locator("#tableMax").innerText();
     assert.notEqual(afterParameterChange, before, "changing amplitude must update calculated results");
+    assert.equal(await page.locator("#comparisonRows tr").count(), 4);
+    const comparisonDeltas = await page.locator("#comparisonRows tr td:last-child").allTextContents();
+    assert.ok(comparisonDeltas.some(value => Number(value) !== 0), "comparison table must show the parameter-induced difference");
 
     await page.locator("#step").click();
     await page.waitForFunction(() => document.querySelector("#tableTime").textContent.trim() === "0.05 s");
