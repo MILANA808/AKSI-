@@ -1,5 +1,17 @@
 name: AKSI Experiment Lab
 on:
+  push:
+    branches: [main]
+    paths:
+      - "experiment-lab.html"
+      - "experiment-core.mjs"
+      - "tests/experiment-lab.test.mjs"
+      - "tests/experiment-lab.browser.test.mjs"
+      - "index.html"
+      - "world.html"
+      - "planet.html"
+      - "system.html"
+      - ".github/workflows/experiment-lab.yml"
   pull_request:
     branches: [main]
     paths:
