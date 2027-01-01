@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { webkit } from "playwright";
+let webkit = null;
+try {
+  ({ webkit } = await import("playwright"));
+} catch (error) {
+  if (error.code !== "ERR_MODULE_NOT_FOUND" || !String(error.message).includes("Cannot find package 'playwright'")) throw error;
+}
 
-test("AXI Studio runs in WebKit on desktop and mobile without runtime errors or external requests", async () => {
+test("AXI Studio runs in WebKit on desktop and mobile without runtime errors or external requests", { skip: webkit ? false : "Playwright is installed by the dedicated browser workflow" }, async () => {
   const browser = await webkit.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
