@@ -62,6 +62,7 @@ test("3D lab boots in Chromium and keeps live controls/results usable at desktop
     await page.locator("#step").click();
     await page.waitForFunction(() => document.querySelector("#tableTime").textContent.trim() === "0.05 s");
     const pausedTime = await page.locator("#tableTime").innerText();
+    const pausedFrame = await page.locator("#stage canvas").evaluate(canvas => canvas.toDataURL());
     await page.locator("#run").click();
     await page.waitForFunction(previous =>
       document.querySelector("#tableTime").textContent.trim() !== previous,
@@ -69,6 +70,9 @@ test("3D lab boots in Chromium and keeps live controls/results usable at desktop
       { timeout: 5000 }
     );
     assert.match(await page.locator("#liveIndicator").innerText(), /RUNNING/);
+    await page.waitForTimeout(300);
+    const runningFrame = await page.locator("#stage canvas").evaluate(canvas => canvas.toDataURL());
+    assert.notEqual(runningFrame, pausedFrame, "the rendered 3D scene must visibly animate while running");
 
     await page.locator("#model").selectOption("potential");
     assert.match(await page.locator("#equation").innerText(), /exp/);
