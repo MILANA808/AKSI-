@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+let chromium = null;
+try {
+  ({ chromium } = await import("playwright"));
+} catch (error) {
+  if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
+}
 
-test("3D lab boots in Chromium and keeps live controls/results usable at desktop and mobile sizes", async () => {
+test("3D lab boots in Chromium and keeps live controls/results usable at desktop and mobile sizes", { skip: chromium ? false : "Playwright is installed by the dedicated experiment-lab browser workflow" }, async () => {
   const browser = await chromium.launch({
     headless: true,
     args: [
