@@ -97,8 +97,12 @@ test("live lab renders result tables and a time-series chart linked to the 3D mo
 
 test("embedded browser module parses as valid JavaScript", () => {
   const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
-  const scripts = [...page.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
-  assert.equal(scripts.length, 1, "expected exactly one inline module script");
-  const result = spawnSync(process.execPath, ["--check"], { input: scripts[0][1], encoding: "utf8" });
+  const marker = '<script type="module">';
+  const start = page.indexOf(marker);
+  const end = page.indexOf("</script>", start + marker.length);
+  assert.notEqual(start, -1, "inline module script is missing");
+  assert.notEqual(end, -1, "inline module script is not closed");
+  assert.equal(page.indexOf(marker, start + marker.length), -1, "expected exactly one inline module script");
+  const result = spawnSync(process.execPath, ["--check"], { input: page.slice(start + marker.length, end), encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout || "embedded module syntax check failed");
 });
