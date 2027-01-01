@@ -32,7 +32,8 @@ select,input[type=range]{width:100%}select{background:#0c1429;border:1px solid v
 .results-head{display:flex;justify-content:space-between;align-items:center;margin:13px 0 8px;color:#cbdaf0;font:9px "DM Mono"}.live-dot{color:#9cebd4}.table-wrap{overflow:auto;border:1px solid #ffffff12;border-radius:8px}table{width:100%;border-collapse:collapse;font:9px "DM Mono";font-variant-numeric:tabular-nums}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #ffffff10;white-space:nowrap}th{color:#90a6c7;background:#ffffff08;font-weight:500}td{color:#dceaff}tbody tr:last-child td{border-bottom:0}.stats-table td:first-child{text-align:left;color:#9eafcb}.stats-table td:last-child{color:var(--cyan)}
 #historyChart{display:block;width:100%;height:116px;border:1px solid #ffffff12;border-radius:8px;background:#071020}.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:#9eafcb;font:8px "DM Mono"}.chart-legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--dot)}
 @media(max-width:700px){.results-panel{top:70px;right:10px;left:10px;width:auto;max-height:27vh;padding:10px}.results-panel[open]{overflow:auto}.results-head{margin:8px 0 6px}.table-wrap{max-height:100px}#historyChart{height:70px}.chart-legend{display:none}}
-\n@media(max-width:700px){.top{padding:12px 14px}.brand{font-size:10px}nav{gap:8px}nav a{font-size:7px}.status{display:none}.panel{top:auto;bottom:10px;left:10px;width:min(300px,calc(100vw - 20px));max-height:58vh;padding:13px}h1{font-size:17px}.field{margin:9px 0}.actions{margin-top:9px}.btn{padding:8px 6px;font-size:9px}.legend{display:none}}
+
+@media(max-width:700px){.top{padding:12px 14px}.brand{font-size:10px}nav{gap:8px}nav a{font-size:7px}.status{display:none}.panel{top:auto;bottom:10px;left:10px;width:min(300px,calc(100vw - 20px));max-height:58vh;padding:13px}h1{font-size:17px}.field{margin:9px 0}.actions{margin-top:9px}.btn{padding:8px 6px;font-size:9px}.legend{display:none}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -134,7 +135,9 @@ let hudTexture = null;
 let hudCanvas = null;
 let hudContext = null;
 let hudPlane = null;
-let hudElapsed = 0;\nconst history = [];\nlet chartContext = null;
+let hudElapsed = 0;
+const history = [];
+let chartContext = null;
 
 function toast(message) {
   $("toast").textContent = message;
@@ -243,7 +246,8 @@ function updateResultTables(sample, stats) {
   if (history.length > 120) history.splice(0,history.length-120);
   drawHistoryChart();
 }
-\nfunction makeSurface() {
+
+function makeSurface() {
   config = readConfig();
   updateLabels();
   const sampled = sampleSurface(config, simTime, 12);
@@ -277,7 +281,8 @@ function updateResultTables(sample, stats) {
   if (surface) { scene.remove(surface); surface.geometry.dispose(); surface.material.dispose(); }
   surface = new THREE.Mesh(geometry, material);
   scene.add(surface);
-  const stats = summarizeSurface(sampled);\n  updateResultTables(sampled, stats);
+  const stats = summarizeSurface(sampled);
+  updateResultTables(sampled, stats);
   $("timeMetric").textContent = simTime.toFixed(2) + " s";
   $("countMetric").textContent = stats.samples.toLocaleString("ru-RU");
   $("minMetric").textContent = stats.min.toFixed(3);
