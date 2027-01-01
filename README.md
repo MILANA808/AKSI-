@@ -7,6 +7,7 @@ Unified AXI entry point for the existing particle-world prototype and the AKSI c
 - `world.html`: interactive Three.js particle-world editor with local project library and JSON export.
 - `planet.html`: deterministic procedural planet laboratory with terrain, biomes, atmosphere and visual weather.
 - `system.html`: interactive scaled Solar System model with selectable bodies, orbit controls, time scale, PNG and JSON export.
+- `experiment-lab.html`: browser-side 3D scientific surface experiments (wave, potential well, double well), deterministic parameter sweeps, CSV/JSON/PNG export and optional WebXR immersive viewing with controller run/step controls.
 - `config.js`: public API base URL only. Never put secrets here.
 - `docs/ARCHITECTURE.md`: integration map and implementation boundaries.
 

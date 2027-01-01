@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050711">
+<meta name="description" content="Интерактивная научная 3D-лаборатория AKSI: волновые поверхности, потенциальные ямы, расчёты и WebXR VR.">
+<title>AKSI — 3D научная лаборатория</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050711;--panel:rgba(9,16,34,.9);--line:rgba(139,190,255,.18);--cyan:#73eaff;--violet:#a995ff;--muted:#91a0bd}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#edf5ff;font-family:Manrope,system-ui,sans-serif}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%}
+.top{position:fixed;z-index:4;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:linear-gradient(180deg,#050711ee,transparent);pointer-events:none}
+.top>*{pointer-events:auto}.brand{font:800 13px "DM Mono";letter-spacing:.22em}.brand small{display:block;margin-top:4px;color:var(--muted);font-size:8px;letter-spacing:.16em}
+nav{display:flex;gap:15px;align-items:center}nav a{color:#c6d9f5;text-decoration:none;font:9px "DM Mono"}nav a:hover,nav a[aria-current=page]{color:var(--cyan)}
+.status{font:9px "DM Mono";color:#9cebd4}
+.panel{position:fixed;z-index:3;top:88px;left:22px;width:330px;max-height:calc(100vh - 112px);overflow:auto;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 20px 80px #0009}
+.eyebrow{font:9px "DM Mono";letter-spacing:.2em;color:var(--cyan)}h1{font-size:20px;letter-spacing:-.04em;margin:8px 0}.intro{font-size:10px;line-height:1.65;color:#aab8d1;margin:0 0 15px}
+.field{margin:13px 0}.field label{display:flex;justify-content:space-between;gap:10px;color:#c7d4e9;font-size:10px;margin-bottom:7px}.field output{font:10px "DM Mono";color:var(--cyan)}
+select,input[type=range]{width:100%}select{background:#0c1429;border:1px solid var(--line);border-radius:8px;color:#edf5ff;padding:10px;font:11px Manrope}input[type=range]{accent-color:var(--cyan)}
+.equation{padding:11px;border:1px solid #7ceaff28;border-radius:10px;background:#101a31;color:#d6eaff;font:11px/1.7 "DM Mono";overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}.btn{border:1px solid #7be9ff55;border-radius:9px;padding:10px 8px;background:linear-gradient(120deg,#17405a,#28234e);color:#f1fbff;font:600 10px Manrope;cursor:pointer}.btn.secondary{background:#ffffff08;border-color:var(--line);color:#c6d4ea}.btn:disabled{opacity:.45;cursor:not-allowed}.wide{grid-column:1/-1}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}.metric{padding:9px;border:1px solid #ffffff13;border-radius:8px;background:#ffffff06}.metric span{display:block;color:var(--muted);font:8px "DM Mono";margin-bottom:5px}.metric b{font:11px "DM Mono";font-weight:500}
+.note{margin-top:12px;color:#8e9db8;font:8px/1.65 "DM Mono"}
+.vr-slot{display:flex;justify-content:center;margin-top:9px}.vr-slot button{border:1px solid #7be9ff55!important;border-radius:9px!important;background:#152c48!important;color:#fff!important;padding:10px 14px!important;font:600 10px Manrope!important}
+.legend{position:fixed;z-index:2;right:22px;bottom:20px;color:#9ba9c4;font:9px/1.8 "DM Mono";text-align:right;pointer-events:none}
+#toast{position:fixed;z-index:6;left:50%;bottom:25px;transform:translate(-50%,15px);opacity:0;padding:9px 14px;border:1px solid var(--line);border-radius:30px;background:#101a31;color:#e9f8ff;font:9px "DM Mono";transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.top{padding:12px 14px}.brand{font-size:10px}nav{gap:8px}nav a{font-size:7px}.status{display:none}.panel{top:auto;bottom:10px;left:10px;width:min(300px,calc(100vw - 20px));max-height:58vh;padding:13px}h1{font-size:17px}.field{margin:9px 0}.actions{margin-top:9px}.btn{padding:8px 6px;font-size:9px}.legend{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="stage" aria-label="Интерактивная трёхмерная научная модель"></div>
+<header class="top">
+ <div class="brand">AKSI <small>INTERACTIVE SCIENCE LAB</small></div>
+ <nav aria-label="Навигация AKSI"><a href="./index.html">ГЛАВНАЯ</a><a href="./world.html">ВСЕЛЕННАЯ</a><a href="./planet.html">ПЛАНЕТА</a><a href="./system.html">СИСТЕМА</a><a href="./experiment-lab.html" aria-current="page">ЛАБОРАТОРИЯ</a></nav>
+ <div class="status" id="status">LOCAL COMPUTE · READY</div>
+</header>
+<aside class="panel">
+ <div class="eyebrow">EXPERIMENT / 001</div>
+ <h1>Научная 3D-лаборатория</h1>
+ <p class="intro">Меняй параметры, запускай расчёт и вращай поверхность. Вычисления выполняются прямо в браузере — без отправки экспериментальных данных на сервер.</p>
+ <div class="field"><label for="model">Модель</label>
+  <select id="model"><option value="wave">Волновая поверхность</option><option value="potential">Потенциальная яма</option><option value="double-well">Двойная потенциальная яма</option></select>
+ </div>
+ <div class="field"><label for="amplitude">Амплитуда <output id="amplitudeOut">2.00</output></label><input id="amplitude" type="range" min="0.1" max="8" step="0.1" value="2"></div>
+ <div class="field"><label for="wavelength">Масштаб / длина волны <output id="wavelengthOut">8.0</output></label><input id="wavelength" type="range" min="1" max="20" step="0.5" value="8"></div>
+ <div class="field"><label for="frequency">Частота <output id="frequencyOut">0.35</output></label><input id="frequency" type="range" min="0" max="3" step="0.05" value="0.35"></div>
+ <div class="field"><label for="resolution">Разрешение сетки <output id="resolutionOut">48 × 48</output></label><input id="resolution" type="range" min="16" max="96" step="8" value="48"></div>
+ <div class="equation" id="equation">z = A · sin(2πr / λ − 2πft)</div>
+ <div class="actions">
+  <button class="btn" id="run">▶ ЗАПУСТИТЬ</button><button class="btn secondary" id="step">ШАГ +0.05</button>
+  <button class="btn secondary" id="reset">СБРОС ВРЕМЕНИ</button><button class="btn secondary" id="snapshot">PNG-КАДР</button>
+  <button class="btn secondary" id="exportCsv">ЭКСПОРТ CSV</button><button class="btn secondary" id="exportJson">ЭКСПОРТ JSON</button>
+ </div>
+ <div class="metrics">
+  <div class="metric"><span>ВРЕМЯ МОДЕЛИ</span><b id="timeMetric">0.00 s</b></div>
+  <div class="metric"><span>УЗЛОВ СЕТКИ</span><b id="countMetric">2 401</b></div>
+  <div class="metric"><span>МИНИМУМ Z</span><b id="minMetric">—</b></div>
+  <div class="metric"><span>МАКСИМУМ Z</span><b id="maxMetric">—</b></div>
+  <div class="metric"><span>СРЕДНЕЕ Z</span><b id="meanMetric">—</b></div>
+  <div class="metric"><span>RMS Z</span><b id="rmsMetric">—</b></div>
+ </div>
+ <div class="vr-slot" id="vrSlot"></div>
+ <div class="note">VR: если устройство поддерживает WebXR immersive-vr, войди в сцену. В шлеме: триггер — пуск/пауза, grip — один шаг. Параметры можно менять до входа в VR. На телефоне/ПК без WebXR кнопка VR будет недоступна.</div>
+ <div class="note">Модели — вычислительные демонстрации заданных формул, не экспериментальные измерения природы и не подтверждённые физические прогнозы.</div>
+</aside>
+<div class="legend">DRAG · ORBIT / SCROLL · ZOOM<br>WEBXR · IMMERSIVE VR WHEN SUPPORTED</div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { VRButton } from "three/addons/webxr/VRButton.js";
+import { normalizeExperimentConfig, sampleSurface, summarizeSurface, surfaceToCsv } from "./experiment-core.mjs";
+
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050711);
+scene.fog = new THREE.FogExp2(0x050711, 0.012);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(19, 17, 23);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType("local-floor");
+stage.append(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.045;
+controls.target.set(0, 0, 0);
+controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight(0x9bbfff, 0x17213b, 1.7));
+const key = new THREE.DirectionalLight(0x9deaff, 2.2);
+key.position.set(-8, 15, 10);
+scene.add(key);
+const grid = new THREE.GridHelper(24, 24, 0x47758e, 0x24334c);
+grid.position.y = -0.02;
+scene.add(grid);
+const axes = new THREE.AxesHelper(7);
+axes.position.set(-12, 0, -12);
+scene.add(axes);
+
+let config = normalizeExperimentConfig();
+let simTime = 0;
+let running = false;
+let lastSample = null;
+let surface = null;
+let hudTexture = null;
+let hudCanvas = null;
+let hudContext = null;
+let hudPlane = null;
+let hudElapsed = 0;
+
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2300);
+}
+function readConfig() {
+  return normalizeExperimentConfig({
+    model: $("model").value,
+    amplitude: Number($("amplitude").value),
+    wavelength: Number($("wavelength").value),
+    frequency: Number($("frequency").value),
+    resolution: Number($("resolution").value)
+  });
+}
+function equationText() {
+  if (config.model === "potential") return "z = −A · exp(−r² / 2σ²)";
+  if (config.model === "double-well") return "z = 3A · ((x²/λ² − 0.32)² + 0.18y²/λ²)";
+  return "z = A · sin(2πr / λ − 2πft)";
+}
+function updateLabels() {
+  $("amplitudeOut").textContent = config.amplitude.toFixed(2);
+  $("wavelengthOut").textContent = config.wavelength.toFixed(1);
+  $("frequencyOut").textContent = config.frequency.toFixed(2);
+  $("resolutionOut").textContent = config.resolution + " × " + config.resolution;
+  $("equation").textContent = equationText();
+}
+function makeHud() {
+  hudCanvas = document.createElement("canvas");
+  hudCanvas.width = 1024; hudCanvas.height = 512;
+  hudContext = hudCanvas.getContext("2d");
+  hudTexture = new THREE.CanvasTexture(hudCanvas);
+  const material = new THREE.MeshBasicMaterial({ map: hudTexture, transparent: true, side: THREE.DoubleSide, depthTest: false });
+  hudPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), material);
+  hudPlane.position.set(0, 0.15, -4.2);
+  camera.add(hudPlane);
+  scene.add(camera);
+  drawHud();
+}
+function drawHud() {
+  if (!hudContext) return;
+  const ctx = hudContext;
+  ctx.clearRect(0, 0, 1024, 512);
+  ctx.fillStyle = "rgba(5,12,28,.88)"; ctx.fillRect(0, 0, 1024, 512);
+  ctx.strokeStyle = "rgba(115,234,255,.75)"; ctx.lineWidth = 4; ctx.strokeRect(8, 8, 1008, 496);
+  ctx.fillStyle = "#73eaff"; ctx.font = "bold 34px monospace"; ctx.fillText("AKSI · SCIENCE LAB", 42, 68);
+  ctx.fillStyle = "#edf5ff"; ctx.font = "28px monospace"; ctx.fillText(config.model.toUpperCase(), 42, 132);
+  ctx.fillStyle = "#b8c8e3"; ctx.font = "24px monospace"; ctx.fillText(equationText(), 42, 190);
+  ctx.fillStyle = "#73eaff"; ctx.font = "26px monospace";
+  ctx.fillText("A=" + config.amplitude.toFixed(2) + "   λ=" + config.wavelength.toFixed(1) + "   f=" + config.frequency.toFixed(2), 42, 270);
+  ctx.fillText("t=" + simTime.toFixed(2) + "s   " + (running ? "RUNNING" : "PAUSED"), 42, 330);
+  ctx.fillStyle = "#d6e4f8"; ctx.font = "22px monospace";
+  ctx.fillText("TRIGGER: RUN/PAUSE     GRIP: STEP", 42, 420);
+  hudTexture.needsUpdate = true;
+}
+function makeSurface() {
+  config = readConfig();
+  updateLabels();
+  const sampled = sampleSurface(config, simTime, 12);
+  lastSample = sampled;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(sampled.z.length * 3);
+  const colors = new Float32Array(sampled.z.length * 3);
+  const color = new THREE.Color();
+  for (let i = 0; i < sampled.z.length; i++) {
+    const h = sampled.z[i];
+    positions[i * 3] = sampled.x[i];
+    positions[i * 3 + 1] = h;
+    positions[i * 3 + 2] = sampled.y[i];
+    const normalized = Math.max(0, Math.min(1, (h + config.amplitude * 1.2) / (config.amplitude * 2.4)));
+    color.setHSL(0.58 - normalized * 0.42, 0.82, 0.38 + normalized * 0.18);
+    colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+  }
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  const indices = [];
+  const side = sampled.side;
+  for (let row = 0; row < config.resolution; row++) {
+    for (let col = 0; col < config.resolution; col++) {
+      const a = row * side + col, b = a + 1, c = a + side, d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.12, side: THREE.DoubleSide });
+  if (surface) { scene.remove(surface); surface.geometry.dispose(); surface.material.dispose(); }
+  surface = new THREE.Mesh(geometry, material);
+  scene.add(surface);
+  const stats = summarizeSurface(sampled);
+  $("timeMetric").textContent = simTime.toFixed(2) + " s";
+  $("countMetric").textContent = stats.samples.toLocaleString("ru-RU");
+  $("minMetric").textContent = stats.min.toFixed(3);
+  $("maxMetric").textContent = stats.max.toFixed(3);
+  $("meanMetric").textContent = stats.mean.toFixed(3);
+  $("rmsMetric").textContent = stats.rms.toFixed(3);
+  $("status").textContent = running ? "SIMULATION · RUNNING" : "LOCAL COMPUTE · READY";
+  drawHud();
+}
+function setRunning(value) {
+  running = Boolean(value);
+  $("run").textContent = running ? "Ⅱ ПАУЗА" : "▶ ЗАПУСТИТЬ";
+  $("status").textContent = running ? "SIMULATION · RUNNING" : "LOCAL COMPUTE · PAUSED";
+  drawHud();
+}
+function advance(dt) {
+  simTime = Math.max(0, simTime + dt);
+  makeSurface();
+}
+function download(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const anchor = document.createElement("a");
+  anchor.href = url; anchor.download = name; anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function updateFromControls() {
+  config = readConfig();
+  makeSurface();
+}
+for (const id of ["model", "amplitude", "wavelength", "frequency", "resolution"]) {
+  $(id).addEventListener(id === "model" ? "change" : "input", updateFromControls);
+}
+$("run").addEventListener("click", () => setRunning(!running));
+$("step").addEventListener("click", () => { setRunning(false); advance(0.05); });
+$("reset").addEventListener("click", () => { simTime = 0; makeSurface(); toast("Время модели сброшено"); });
+$("snapshot").addEventListener("click", () => {
+  renderer.render(scene, camera);
+  const anchor = document.createElement("a");
+  anchor.download = "aksi-science-lab.png";
+  anchor.href = renderer.domElement.toDataURL("image/png");
+  anchor.click();
+});
+$("exportCsv").addEventListener("click", () => {
+  if (!lastSample) return;
+  download("aksi-surface-" + config.model + ".csv", surfaceToCsv(lastSample), "text/csv;charset=utf-8");
+});
+$("exportJson").addEventListener("click", () => {
+  if (!lastSample) return;
+  const payload = {
+    schema: "aksi.science-lab.surface/v1",
+    model: config.model,
+    parameters: config,
+    simulationTime: simTime,
+    statistics: summarizeSurface(lastSample),
+    formula: equationText(),
+    generatedAt: new Date().toISOString(),
+    scope: "Deterministic browser-side numerical visualization; not empirical data or a validated physical prediction."
+  };
+  download("aksi-experiment-" + config.model + ".json", JSON.stringify(payload, null, 2), "application/json");
+});
+const vrButton = VRButton.createButton(renderer, { optionalFeatures: ["local-floor", "bounded-floor"] });
+vrButton.id = "enterVr";
+$("vrSlot").append(vrButton);
+makeHud();
+const controllers = [];
+for (let index = 0; index < 2; index++) {
+  const controller = renderer.xr.getController(index);
+  controller.addEventListener("select", () => setRunning(!running));
+  controller.addEventListener("squeeze", () => { setRunning(false); advance(0.05); });
+  const beam = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -3)]),
+    new THREE.LineBasicMaterial({ color: 0x73eaff })
+  );
+  controller.add(beam);
+  scene.add(controller);
+  controllers.push(controller);
+}
+let previous = 0;
+renderer.setAnimationLoop(now => {
+  const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
+  previous = now;
+  if (running && delta > 0) {
+    simTime += delta;
+    hudElapsed += delta;
+    if (hudElapsed > 0.12) { makeSurface(); hudElapsed = 0; }
+  }
+  controls.update();
+  hudPlane.visible = renderer.xr.isPresenting;
+  renderer.render(scene, camera);
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+makeSurface();
+</script>
+</body>
+</html>
