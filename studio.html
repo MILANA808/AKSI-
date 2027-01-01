@@ -85,7 +85,7 @@ footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:
     byId('particleCount').textContent = String(state.density);
   }
   function project(x,y,z,w,h) {
-    const perspective = 480/(480+z*150);
+    const perspective = 18/(18+z);
     return { x:w/2+x*perspective, y:h/2+y*perspective, scale:perspective };
   }
   function draw(deltaMs=0) {
