@@ -13,8 +13,6 @@ on:
       - "system.html"
       - "studio.html"
       - "tests/studio.browser.test.mjs"
-      - "studio.html"
-      - "tests/studio.browser.test.mjs"
       - ".github/workflows/experiment-lab.yml"
   pull_request:
     branches: [main]
@@ -27,6 +25,8 @@ on:
       - "world.html"
       - "planet.html"
       - "system.html"
+      - "studio.html"
+      - "tests/studio.browser.test.mjs"
       - ".github/workflows/experiment-lab.yml"
   workflow_dispatch:
 permissions:
