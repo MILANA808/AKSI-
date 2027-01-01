@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b18">
+<meta name="description" content="Публичная демонстрационная студия AXI: живая 3D-сцена, интерактивные параметры, локальный чат и голосовой интерфейс.">
+<title>AXI — интерактивная студия</title>
+<style>
+:root{color-scheme:dark;--bg:#070b18;--panel:rgba(13,20,41,.88);--line:rgba(125,207,255,.18);--cyan:#73eaff;--violet:#a99aff;--muted:#91a1bf;--text:#eef5ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,Manrope,system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 8%,rgba(4,7,17,.35) 58%,#070b18 100%)}
+header,.shell,footer{position:relative;z-index:2}header{height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,54px);border-bottom:1px solid #fff1;background:#070b18bd;backdrop-filter:blur(16px)}
+.brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:.22em}.mark{width:34px;height:34px;border:1px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);box-shadow:0 0 24px #73eaff35}.brand small{display:block;font:9px ui-monospace,monospace;color:var(--muted);letter-spacing:.15em;margin-top:4px}
+nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#c8dfff;text-decoration:none}nav a{font:9px ui-monospace,monospace;letter-spacing:.1em}a:hover{color:var(--cyan)}.live{font:9px ui-monospace,monospace;color:#a5f3cf}
+.shell{max-width:1500px;margin:auto;padding:32px clamp(14px,3vw,44px) 54px}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;margin:14px 0 24px}.eyebrow{font:10px ui-monospace,monospace;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase}.intro h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.065em;line-height:.98;margin:12px 0}.intro p{max-width:630px;color:#b7c5dd;font-size:13px;line-height:1.75;margin:0}.demo-tag{white-space:nowrap;border:1px solid #f2c17b55;color:#ffd79c;border-radius:99px;padding:9px 12px;font:9px ui-monospace,monospace}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.85fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(18px);box-shadow:0 18px 70px #0006;overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #fff1}.panel-head strong{font-size:11px;letter-spacing:.12em}.subtle{font:9px ui-monospace,monospace;color:var(--muted)}
+.visual{min-height:440px;position:relative;overflow:hidden}.visual canvas{width:100%;height:100%;min-height:440px;display:block}.visual-overlay{position:absolute;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}.visual-overlay span{font:9px ui-monospace,monospace;color:#b5c7e2;text-shadow:0 1px 8px #000}
+.controls{padding:16px 18px;border-top:1px solid #fff1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.control label{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#c9d7eb;margin-bottom:8px}.control output{color:var(--cyan);font:10px ui-monospace,monospace}.control input,.control select{width:100%;accent-color:var(--cyan)}select{background:#0b142a;color:#eff7ff;border:1px solid var(--line);padding:9px;border-radius:9px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 16px}.btn{border:1px solid #73eaff55;background:linear-gradient(120deg,#17455b,#302b58);color:white;border-radius:10px;padding:10px 13px;font-size:10px;font-weight:700;cursor:pointer}.btn.secondary{background:#ffffff08;border-color:var(--line);color:#c8d7ec}.btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.side{display:grid;gap:16px}.avatar-area{display:flex;align-items:center;gap:16px;padding:18px}.avatar{width:92px;height:92px;flex:0 0 92px;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 45% 38%,#a7efff,#345b8e 34%,#101b3b 70%);box-shadow:0 0 38px #6ceaff40}.avatar:before,.avatar:after{content:"";position:absolute;inset:-7px;border:1px solid #73eaff8a;border-radius:50%;animation:orbit 14s linear infinite}.avatar:after{inset:8px;border-color:#a99aff8a;animation-direction:reverse;animation-duration:9s}.face{position:relative;width:56px;height:56px;border-radius:50%;background:linear-gradient(145deg,#d6f3ff,#273d69);box-shadow:inset 0 -7px 15px #09132c88}.eyes{position:absolute;top:22px;left:14px;right:14px;display:flex;justify-content:space-between}.eye{width:6px;height:7px;border-radius:50%;background:#63eaff;box-shadow:0 0 8px #63eaff}.mouth{position:absolute;left:22px;top:37px;width:13px;height:6px;border-bottom:2px solid #58d9f4;border-radius:0 0 12px 12px}.avatar.blink .eye{transform:scaleY(.12)}@keyframes orbit{to{transform:rotate(360deg)}}
+.avatar-copy b{display:block;font-size:13px;margin-bottom:6px}.avatar-copy p{font-size:10px;line-height:1.6;color:var(--muted);margin:0}.voice-row{display:flex;gap:8px;margin-top:10px}
+.chat{display:flex;flex-direction:column}.messages{height:230px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px}.message{max-width:92%;padding:10px 12px;border-radius:12px;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.message.axi{align-self:flex-start;background:#14213c;border:1px solid #73eaff25}.message.user{align-self:flex-end;background:#30315d}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid #fff1}.composer textarea{flex:1;min-width:0;resize:vertical;min-height:42px;max-height:110px;border:1px solid var(--line);border-radius:10px;background:#080f22;color:white;padding:11px;font:11px system-ui}.local-note{padding:0 14px 12px;color:#a9b7cf;font:8px/1.5 ui-monospace,monospace}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:14px}.metric{border:1px solid #fff1;border-radius:10px;background:#ffffff06;padding:10px}.metric small{display:block;color:var(--muted);font:8px ui-monospace,monospace;margin-bottom:6px}.metric b{font:12px ui-monospace,monospace;color:#eaf7ff}
+.workshop{margin-top:16px}.workshop-body{padding:16px}.workshop-body p{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 12px}.code{width:100%;min-height:130px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#050a17;color:#a9f0d1;padding:13px;font:10px/1.6 ui-monospace,monospace}.workshop-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.privacy{margin-top:16px;padding:13px 16px;border:1px solid #a5f3cf2c;border-radius:12px;background:#0c1c1a9c;color:#bde7d3;font-size:10px;line-height:1.6}
+footer{max-width:1500px;margin:auto;padding:0 clamp(14px,3vw,44px) 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#8190ad;font:9px ui-monospace,monospace}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}.visual,.visual canvas{min-height:360px}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.chat{grid-column:1/-1}}
+@media(max-width:560px){header{height:auto;min-height:64px;padding:12px 15px;gap:12px;flex-wrap:wrap}nav{gap:10px}nav a{font-size:8px}.live{display:none}.shell{padding-top:22px}.intro h1{font-size:40px}.demo-tag{white-space:normal}.side{grid-template-columns:1fr}.chat{grid-column:auto}.visual,.visual canvas{min-height:300px}.controls{grid-template-columns:1fr 1fr}.visual-overlay{flex-direction:column}.buttons .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas><div class="shade"></div>
+<header><a class="brand" href="./index.html"><span class="mark">✳</span><span>AXI<small>THE LIVING UNIVERSE</small></span></a><nav aria-label="Основная навигация"><a href="./world.html">МИР</a><a href="./planet.html">ПЛАНЕТА</a><a href="./system.html">СИСТЕМА</a><a href="./experiment-lab.html">ЛАБОРАТОРИЯ</a></nav><span class="live">● DEMO ONLINE</span></header>
+<main class="shell">
+<section class="intro"><div><div class="eyebrow">INTERACTIVE DIGITAL STUDIO</div><h1>Мир, который<br><span style="color:var(--violet)">отвечает на движение.</span></h1><p>Живая сцена, настраиваемые частицы, цифровой аватар, локальный диалог и мастерская кода. Изменяй параметры — визуализация реагирует сразу.</p></div><span class="demo-tag">ДЕМОНСТРАЦИОННЫЙ РЕЖИМ · БЕЗ ВХОДА</span></section>
+<div class="grid">
+<section class="panel"><div class="panel-head"><strong>01 / ЖИВАЯ 3D-СЦЕНА</strong><span class="subtle" id="sceneState">ANIMATION ACTIVE</span></div><div class="visual"><canvas id="universe" aria-label="Интерактивная трёхмерная сцена из частиц"></canvas><div class="visual-overlay"><span id="sceneName">ГАЛАКТИКА · ПРОЦЕДУРНАЯ МОДЕЛЬ</span><span id="fps">FPS —</span></div></div>
+<div class="controls"><div class="control"><label for="density">Плотность <output id="densityOut">650</output></label><input id="density" type="range" min="120" max="1200" step="10" value="650"></div><div class="control"><label for="speed">Скорость <output id="speedOut">1.0×</output></label><input id="speed" type="range" min="0" max="2.5" step=".1" value="1"></div><div class="control"><label for="shape">Форма сцены</label><select id="shape"><option value="galaxy">Галактика</option><option value="sphere">Сфера</option><option value="wave">Волна</option></select></div></div>
+<div class="buttons"><button class="btn" id="pause">Ⅱ ПАУЗА</button><button class="btn secondary" id="randomize">✧ НОВАЯ ФОРМА</button><button class="btn secondary" id="export">↓ СОХРАНИТЬ ПАРАМЕТРЫ</button></div></section>
+<aside class="side">
+<section class="panel"><div class="panel-head"><strong>02 / АВАТАР AXI</strong><span class="subtle" id="moodLabel">NEUTRAL</span></div><div class="avatar-area"><div class="avatar" id="avatar"><div class="face"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><i class="mouth"></i></div></div><div class="avatar-copy"><b>Цифровой персонаж</b><p id="avatarText">Анимация, эмоции и голос браузера.</p><div class="voice-row"><button class="btn secondary" id="voice">🔊 Голос: выкл.</button></div></div></div></section>
+<section class="panel"><div class="panel-head"><strong>03 / ПОКАЗАТЕЛИ СЦЕНЫ</strong><span class="subtle">LIVE</span></div><div class="metrics"><div class="metric"><small>ЧАСТИЦЫ</small><b id="particleCount">650</b></div><div class="metric"><small>ВРЕМЯ СЦЕНЫ</small><b id="sceneTime">0.0 s</b></div><div class="metric"><small>ЧАСТОТА КАДРОВ</small><b id="fpsMetric">—</b></div><div class="metric"><small>РЕЖИМ</small><b id="modeMetric">Галактика</b></div></div></section>
+<section class="panel chat"><div class="panel-head"><strong>04 / РАЗГОВОР С AXI</strong><span class="subtle">LOCAL DEMO</span></div><div class="messages" id="messages" aria-live="polite"><div class="message axi">Привет! Это локальная демонстрация интерфейса. Напиши «мир», «сцена», «голос» или задай вопрос о доступных функциях.</div></div><div class="composer"><textarea id="chatInput" rows="2" maxlength="1200" placeholder="Напиши сообщение..." aria-label="Сообщение для локальной демонстрации"></textarea><button class="btn" id="send">➤</button></div><div class="local-note">Ответы формируются локальными демонстрационными правилами. Сообщения не отправляются на сервер и не сохраняются после закрытия страницы.</div></section>
+</aside></div>
+<section class="panel workshop"><div class="panel-head"><strong>05 / МАСТЕРСКАЯ КОДА</strong><span class="subtle">ЛОКАЛЬНЫЙ ПРИМЕР</span></div><div class="workshop-body"><p>Посмотри или измени пример параметров. Редактор работает только в этой вкладке: он не читает файлы сайта и не публикует изменения.</p><textarea class="code" id="code" spellcheck="false" aria-label="Демонстрационный фрагмент кода">const scene = {
+  shape: "galaxy",
+  particleCount: 650,
+  speed: 1.0,
+  interactive: true
+};</textarea><div class="workshop-actions"><button class="btn secondary" id="copyCode">КОПИРОВАТЬ</button><button class="btn secondary" id="resetCode">СБРОСИТЬ ПРИМЕР</button></div></div></section>
+<div class="privacy"><strong>Приватность демонстрации.</strong> Нет регистрации, полей личных данных, аналитических запросов или серверного чата. Параметры сцены и переписка существуют только в памяти открытой страницы.</div>
+</main>
+<footer><span>AXI · INTERACTIVE STUDIO</span><span>Локальная визуальная демонстрация · не является заявлением о возможностях AI-ядра</span><a href="./index.html">На главную ↗</a></footer>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const canvas = byId('universe');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  const bgCanvas = byId('scene');
+  const bgCtx = bgCanvas.getContext('2d', { alpha: true });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state = { density: 650, speed: 1, shape: 'galaxy', paused: reducedMotion, time: 0, last: 0, fps: 0, points: [], voice: false, mood: 'neutral' };
+  const labels = { galaxy: 'Галактика', sphere: 'Сфера', wave: 'Волна' };
+  const rand = (a,b) => a + Math.random() * (b-a);
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    for (const c of [canvas,bgCanvas]) {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width*dpr));
+      c.height = Math.max(1, Math.round(rect.height*dpr));
+      const context = c.getContext('2d');
+      context.setTransform(dpr,0,0,dpr,0,0);
+    }
+    makePoints();
+  }
+  function makePoints() {
+    state.points = Array.from({length:state.density},(_,i) => {
+      const u = Math.random(), v = Math.random(), arm = i%4;
+      const angle = u*Math.PI*2 + arm*Math.PI/2;
+      const radius = Math.sqrt(v);
+      return { angle, radius, y:rand(-1,1), phase:rand(0,Math.PI*2), size:rand(.5,1.8), depth:rand(.5,1.5) };
+    });
+    byId('particleCount').textContent = String(state.density);
+  }
+  function project(x,y,z,w,h) {
+    const perspective = 18/(18+z);
+    return { x:w/2+x*perspective, y:h/2+y*perspective, scale:perspective };
+  }
+  function draw(deltaMs=0) {
+    const rect = canvas.getBoundingClientRect(), w=rect.width, h=rect.height;
+    ctx.clearRect(0,0,w,h);
+    const rotation = state.time*.11;
+    for (const p of state.points) {
+      let x,y,z;
+      if(state.shape==='sphere') {
+        const theta=p.angle+rotation, phi=Math.acos(Math.max(-1,Math.min(1,p.y)));
+        x=Math.sin(phi)*Math.cos(theta)*p.depth*5.4;
+        y=Math.cos(phi)*p.depth*5.4;
+        z=Math.sin(phi)*Math.sin(theta)*p.depth*5.4;
+      } else if(state.shape==='wave') {
+        x=(p.radius-.5)*13;
+        z=(p.y)*10;
+        y=Math.sin(x*.75+rotation*2+p.phase)*1.3 + Math.cos(z*.55-rotation)*.8;
+      } else {
+        const a=p.angle+rotation*(.55+p.radius);
+        const r=p.radius*7.2;
+        x=Math.cos(a)*r;
+        z=Math.sin(a)*r;
+        y=p.y*1.7 + Math.sin(a*2+rotation)*p.radius*.65;
+      }
+      const q=project(x,y,z,w,h);
+      const alpha=Math.max(.12,Math.min(.9,.9-Math.abs(z)/18));
+      ctx.beginPath();ctx.fillStyle='rgba(119,226,255,'+alpha+')';
+      ctx.arc(q.x,q.y,p.size*q.scale,0,Math.PI*2);ctx.fill();
+    }
+    const glow=ctx.createRadialGradient(w*.5,h*.5,2,w*.5,h*.5,Math.min(w,h)*.38);
+    glow.addColorStop(0,'rgba(91,129,255,.10)');glow.addColorStop(1,'rgba(7,11,24,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    if(!state.paused) state.time += Math.min(.05,deltaMs/1000||0)*state.speed;
+    byId('sceneTime').textContent=state.time.toFixed(1)+' s';
+  }
+  function drawBackground(t) {
+    const w=window.innerWidth,h=window.innerHeight;
+    bgCtx.clearRect(0,0,w,h);
+    const step=52;
+    for(let i=0;i<110;i++){
+      const x=(i*97+Math.sin(t*.00012+i)*20)%w;
+      const y=(i*193+Math.cos(t*.0001+i*2)*25)%h;
+      bgCtx.fillStyle='rgba(135,190,255,'+(0.12+(i%5)*.035)+')';
+      bgCtx.fillRect(x,y,1,1);
+    }
+  }
+  function frame(t) {
+    if(!state.last) state.last=t;
+    const dt=t-state.last; state.last=t;
+    if(dt>0) state.fps=state.fps?state.fps*.88+(1000/dt)*.12:1000/dt;
+    draw(dt);drawBackground(t);
+    byId('fps').textContent='FPS '+Math.round(state.fps);
+    byId('fpsMetric').textContent=Math.round(state.fps)+' fps';
+    if(!state.paused) requestAnimationFrame(frame);
+  }
+  function start(){ if(state.paused)return; state.last=0; requestAnimationFrame(frame); }
+  function setPaused(value){state.paused=value;byId('pause').textContent=value?'▶ ПРОДОЛЖИТЬ':'Ⅱ ПАУЗА';byId('sceneState').textContent=value?'ANIMATION PAUSED':'ANIMATION ACTIVE';if(!value)start();else draw();}
+  function updateShape(){state.shape=byId('shape').value;byId('modeMetric').textContent=labels[state.shape];byId('sceneName').textContent=labels[state.shape].toUpperCase()+' · ПРОЦЕДУРНАЯ МОДЕЛЬ';draw();}
+  byId('density').addEventListener('input',e=>{state.density=Number(e.target.value);byId('densityOut').textContent=state.density;makePoints();draw();});
+  byId('speed').addEventListener('input',e=>{state.speed=Number(e.target.value);byId('speedOut').textContent=state.speed.toFixed(1)+'×';});
+  byId('shape').addEventListener('change',updateShape);
+  byId('pause').addEventListener('click',()=>setPaused(!state.paused));
+  byId('randomize').addEventListener('click',()=>{makePoints();state.time=0;draw();});
+  byId('export').addEventListener('click',()=>{
+    const payload={format:'axi-studio-scene-v1',shape:state.shape,density:state.density,speed:state.speed,simulationTime:Number(state.time.toFixed(3)),note:'Procedural browser visualization; not measured physical data.'};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='axi-scene-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  let blinkTimer;
+  function blink(){byId('avatar').classList.add('blink');setTimeout(()=>byId('avatar').classList.remove('blink'),140);blinkTimer=setTimeout(blink,3000+Math.random()*2200);}
+  blinkTimer=setTimeout(blink,2200);
+  function setMood(mood,text){state.mood=mood;byId('moodLabel').textContent=mood.toUpperCase();byId('avatarText').textContent=text;}
+  function addMessage(text,role){const el=document.createElement('div');el.className='message '+role;el.textContent=text;byId('messages').append(el);byId('messages').scrollTop=byId('messages').scrollHeight;}
+  function localReply(message){
+    const s=message.toLowerCase();
+    if(/привет|здравств|добрый/.test(s)){setMood('happy','Радостное выражение');return 'Привет! Рада показать студию. Попробуй менять плотность частиц, скорость и форму сцены.';}
+    if(/сцен|частиц|галакт|сфер|волн/.test(s)){setMood('thinking','Сосредоточенный режим');return 'Сцена строится из трёхмерных координат, которые проецируются на экран. Выбери форму и настрой плотность — изменения видны сразу.';}
+    if(/голос|озвуч/.test(s)){setMood('excited','Готовность к голосовой демонстрации');return 'Голос использует встроенный синтез речи браузера. Нажми кнопку «Голос», чтобы включить озвучивание.';}
+    if(/код|мастерск|редактор/.test(s)){setMood('thinking','Режим мастерской');return 'В мастерской можно редактировать пример кода и копировать его. Он не выполняется и не изменяет опубликованный сайт.';}
+    if(/данн|приват|сохраня|отправ/.test(s)){setMood('confident','Спокойный режим');return 'В этой демонстрации переписка и настройки остаются в памяти вкладки. Запросы к серверу не отправляются.';}
+    setMood('neutral','Нейтральное выражение');return 'Я показываю интерфейсную демонстрацию. Могу рассказать о 3D-сцене, настройках, голосе или мастерской кода.';}
+  function send(){const input=byId('chatInput'),message=input.value.trim();if(!message)return;input.value='';addMessage(message,'user');const answer=localReply(message);addMessage(answer,'axi');if(state.voice&&'speechSynthesis'in window){window.speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(answer);utter.lang='ru-RU';window.speechSynthesis.speak(utter);}}
+  byId('send').addEventListener('click',send);
+  byId('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  byId('voice').addEventListener('click',()=>{state.voice=!state.voice;byId('voice').textContent=state.voice?'🔊 Голос: вкл.':'🔊 Голос: выкл.';if(!('speechSynthesis'in window)){state.voice=false;byId('voice').textContent='Голос недоступен';setMood('neutral','Браузер не поддерживает синтез речи');return;}if(!state.voice)window.speechSynthesis.cancel();});
+  const initialCode=byId('code').value;
+  byId('resetCode').addEventListener('click',()=>{byId('code').value=initialCode;});
+  byId('copyCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(byId('code').value);byId('copyCode').textContent='СКОПИРОВАНО';setTimeout(()=>byId('copyCode').textContent='КОПИРОВАТЬ',1400);}catch{byId('copyCode').textContent='НЕТ ДОСТУПА К БУФЕРУ';}});
+  window.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!state.paused)state.paused=true;}else if(!reducedMotion){state.paused=false;start();}});
+  resize();setPaused(reducedMotion);if(reducedMotion)draw();
+})();
+</script>
+</body></html>
