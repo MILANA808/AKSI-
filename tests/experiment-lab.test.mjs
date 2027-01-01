@@ -84,12 +84,14 @@ test("home navigation exposes the experiment laboratory", () => {
 
 test("live lab renders result tables and a time-series chart linked to the 3D model", () => {
   const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
-  for (const id of ["resultsPanel", "tableTime", "tableMin", "tableMax", "tableMean", "tableRms", "sampleRows", "historyChart", "liveIndicator"]) {
+  for (const id of ["resultsPanel", "tableTime", "tableMin", "tableMax", "tableMean", "tableRms", "sampleRows", "historyChart", "liveIndicator", "baselineToggle", "baselineInfo", "comparisonRows"]) {
     assert.match(page, new RegExp('id="' + id + '"'));
   }
   assert.match(page, /function updateResultTables\(sample, stats\)/);
   assert.match(page, /function drawHistoryChart\(\)/);
   assert.match(page, /history\.push/);
+  assert.match(page, /baseline = \{ stats: summarizeSurface\(lastSample\)/);
+  assert.match(page, /current-before/);
   assert.match(page, /surface\.rotation\.y\s*=\s*Math\.sin\(simTime/);
   assert.match(page, /renderer\.setAnimationLoop/);
 });
