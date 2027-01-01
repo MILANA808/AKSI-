@@ -292,6 +292,7 @@ function setRunning(value) {
   $("run").textContent = running ? "Ⅱ ПАУЗА" : "▶ ЗАПУСТИТЬ";
   $("status").textContent = running ? "SIMULATION · RUNNING" : "LOCAL COMPUTE · PAUSED";
   drawHud();
+  const live = $("liveIndicator"); if (live) live.textContent = running ? "● RUNNING" : "● PAUSED";
 }
 function advance(dt) {
   simTime = Math.max(0, simTime + dt);
@@ -364,6 +365,7 @@ renderer.setAnimationLoop(now => {
     hudElapsed += delta;
     if (hudElapsed > 0.12) { makeSurface(); hudElapsed = 0; }
   }
+  if (surface) { surface.rotation.y = Math.sin(simTime * 0.35) * 0.16; surface.rotation.x = Math.sin(simTime * 0.22) * 0.035; }
   controls.update();
   hudPlane.visible = renderer.xr.isPresenting;
   renderer.render(scene, camera);
