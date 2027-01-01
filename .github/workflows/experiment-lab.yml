@@ -6,7 +6,7 @@ on:
       - "experiment-lab.html"
       - "experiment-core.mjs"
       - "tests/experiment-lab.test.mjs"
-      - "tests/experiment-lab.browser.mjs"
+      - "tests/experiment-lab.browser.test.mjs"
       - "index.html"
       - "world.html"
       - "planet.html"
@@ -41,4 +41,4 @@ jobs:
           cat /tmp/aksi-lab-http.log
           exit 1
       - name: Run desktop and mobile Chromium smoke tests
-        run: node --test tests/experiment-lab.browser.mjs
+        run: node --test tests/experiment-lab.browser.test.mjs
