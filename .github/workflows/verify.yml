@@ -13,7 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install cryptography
+      - run: python -m pip install cryptography
+      - name: Run Proof-of-Origin tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate AKSI signing manifest
         run: |
           python - <<'PY'
@@ -27,19 +29,16 @@ jobs:
               raise SystemExit('AKSI manifest must declare ed25519 signing')
           print('AKSI manifest: OK')
           PY
-      - name: Verify release signature when artifacts exist
-        if: ${{ hashFiles('.aksi/aksi_public_ed25519.pem', 'signature.json') != '' }}
+      - name: Verify signed Proof-of-Origin
+        if: ${{ hashFiles('.aksi/aksi_public_ed25519.pem', '.aksi/proof.json') != '' }}
         run: |
-          if [ ! -f scripts/verify_release.py ]; then
-            echo 'Signature artifacts exist but scripts/verify_release.py is missing'
-            exit 1
-          fi
-          python scripts/verify_release.py --root . --pub .aksi/aksi_public_ed25519.pem --sig signature.json
+          test -f .aksi/aksi_public_ed25519.pem
+          test -f .aksi/proof.json
+          python scripts/aksi_proof.py verify --root . --public-key .aksi/aksi_public_ed25519.pem --proof .aksi/proof.json
       - name: Report unsigned development state
-        if: ${{ hashFiles('.aksi/aksi_public_ed25519.pem', 'signature.json') == '' }}
+        if: ${{ hashFiles('.aksi/aksi_public_ed25519.pem', '.aksi/proof.json') == '' }}
         run: |
-          echo "AKSI integrity check: PASS — no release signature artifacts committed; development state only."
-
+          echo "::warning::AKSI development snapshot is UNSIGNED. No cryptographic release verification was performed."
       - name: Validate browser agent bridge
         run: |
           node --check agent.js

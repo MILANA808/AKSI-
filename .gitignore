@@ -1,0 +1,4 @@
+# Never commit private signing keys
+.aksi/keys/
+*.private.pem
+*_private_ed25519.pem
