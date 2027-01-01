@@ -4,7 +4,7 @@ let chromium = null;
 try {
   ({ chromium } = await import("playwright"));
 } catch (error) {
-  if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
+  if (error.code !== "ERR_MODULE_NOT_FOUND" || !String(error.message).includes("Cannot find package 'playwright'")) throw error;
 }
 
 test("3D lab boots in Chromium and keeps live controls/results usable at desktop and mobile sizes", { skip: chromium ? false : "Playwright is installed by the dedicated experiment-lab browser workflow" }, async () => {
