@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { evaluateSurface, normalizeExperimentConfig, sampleSurface, summarizeSurface, surfaceToCsv } from "../experiment-core.mjs";
 
 test("configuration accepts the three declared models and clamps nothing silently", () => {
@@ -78,4 +79,32 @@ test("browser lab exposes working run, export, and WebXR controls without unsafe
 test("home navigation exposes the experiment laboratory", () => {
   const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(home, /href="\.\/experiment-lab\.html"/);
+});
+
+
+test("live lab renders result tables and a time-series chart linked to the 3D model", () => {
+  const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
+  for (const id of ["resultsPanel", "tableTime", "tableMin", "tableMax", "tableMean", "tableRms", "sampleRows", "historyChart", "liveIndicator", "baselineToggle", "baselineInfo", "comparisonRows"]) {
+    assert.match(page, new RegExp('id="' + id + '"'));
+  }
+  assert.match(page, /function updateResultTables\(sample, stats\)/);
+  assert.match(page, /function drawHistoryChart\(\)/);
+  assert.match(page, /history\.push/);
+  assert.match(page, /baseline = \{ stats: summarizeSurface\(lastSample\)/);
+  assert.match(page, /current-before/);
+  assert.match(page, /surface\.rotation\.y\s*=\s*Math\.sin\(simTime/);
+  assert.match(page, /renderer\.setAnimationLoop/);
+});
+
+
+test("embedded browser module parses as valid JavaScript", () => {
+  const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
+  const marker = '<script type="module">';
+  const start = page.indexOf(marker);
+  const end = page.indexOf("</script>", start + marker.length);
+  assert.notEqual(start, -1, "inline module script is missing");
+  assert.notEqual(end, -1, "inline module script is not closed");
+  assert.equal(page.indexOf(marker, start + marker.length), -1, "expected exactly one inline module script");
+  const result = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: page.slice(start + marker.length, end), encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout || "embedded module syntax check failed");
 });
