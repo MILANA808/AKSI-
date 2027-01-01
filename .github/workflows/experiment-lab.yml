@@ -11,6 +11,8 @@ on:
       - "world.html"
       - "planet.html"
       - "system.html"
+      - "studio.html"
+      - "tests/studio.browser.test.mjs"
       - ".github/workflows/experiment-lab.yml"
   pull_request:
     branches: [main]
@@ -54,3 +56,5 @@ jobs:
           exit 1
       - name: Run desktop and mobile Chromium smoke tests
         run: node --test tests/experiment-lab.browser.test.mjs
+      - name: Run public studio desktop and mobile smoke tests
+        run: node --test tests/studio.browser.test.mjs
