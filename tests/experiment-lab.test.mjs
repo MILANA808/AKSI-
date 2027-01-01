@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { evaluateSurface, normalizeExperimentConfig, sampleSurface, summarizeSurface, surfaceToCsv } from "../experiment-core.mjs";
 
 test("configuration accepts the three declared models and clamps nothing silently", () => {
@@ -91,4 +92,13 @@ test("live lab renders result tables and a time-series chart linked to the 3D mo
   assert.match(page, /history\.push/);
   assert.match(page, /surface\.rotation\.y\s*=\s*Math\.sin\(simTime/);
   assert.match(page, /renderer\.setAnimationLoop/);
+});
+
+
+test("embedded browser module parses as valid JavaScript", () => {
+  const page = readFileSync(new URL("../experiment-lab.html", import.meta.url), "utf8");
+  const scripts = [...page.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+  assert.equal(scripts.length, 1, "expected exactly one inline module script");
+  const result = spawnSync(process.execPath, ["--check"], { input: scripts[0][1], encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout || "embedded module syntax check failed");
 });
