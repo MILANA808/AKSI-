@@ -26,7 +26,13 @@ select,input[type=range]{width:100%}select{background:#0c1429;border:1px solid v
 .vr-slot{display:flex;justify-content:center;margin-top:9px}.vr-slot button{border:1px solid #7be9ff55!important;border-radius:9px!important;background:#152c48!important;color:#fff!important;padding:10px 14px!important;font:600 10px Manrope!important}
 .legend{position:fixed;z-index:2;right:22px;bottom:20px;color:#9ba9c4;font:9px/1.8 "DM Mono";text-align:right;pointer-events:none}
 #toast{position:fixed;z-index:6;left:50%;bottom:25px;transform:translate(-50%,15px);opacity:0;padding:9px 14px;border:1px solid var(--line);border-radius:30px;background:#101a31;color:#e9f8ff;font:9px "DM Mono";transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:700px){.top{padding:12px 14px}.brand{font-size:10px}nav{gap:8px}nav a{font-size:7px}.status{display:none}.panel{top:auto;bottom:10px;left:10px;width:min(300px,calc(100vw - 20px));max-height:58vh;padding:13px}h1{font-size:17px}.field{margin:9px 0}.actions{margin-top:9px}.btn{padding:8px 6px;font-size:9px}.legend{display:none}}
+
+.results-panel{position:fixed;z-index:3;top:88px;right:22px;width:min(410px,calc(100vw - 390px));max-height:calc(100vh - 112px);overflow:auto;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 20px 80px #0009}
+.results-panel summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;color:var(--cyan);font:10px "DM Mono";letter-spacing:.13em}.results-panel summary::-webkit-details-marker{display:none}.results-panel summary:after{content:"−";font-size:16px}.results-panel:not([open]) summary:after{content:"+"}
+.results-head{display:flex;justify-content:space-between;align-items:center;margin:13px 0 8px;color:#cbdaf0;font:9px "DM Mono"}.live-dot{color:#9cebd4}.table-wrap{overflow:auto;border:1px solid #ffffff12;border-radius:8px}table{width:100%;border-collapse:collapse;font:9px "DM Mono";font-variant-numeric:tabular-nums}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #ffffff10;white-space:nowrap}th{color:#90a6c7;background:#ffffff08;font-weight:500}td{color:#dceaff}tbody tr:last-child td{border-bottom:0}.stats-table td:first-child{text-align:left;color:#9eafcb}.stats-table td:last-child{color:var(--cyan)}
+#historyChart{display:block;width:100%;height:116px;border:1px solid #ffffff12;border-radius:8px;background:#071020}.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:#9eafcb;font:8px "DM Mono"}.chart-legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--dot)}
+@media(max-width:700px){.results-panel{top:70px;right:10px;left:10px;width:auto;max-height:27vh;padding:10px}.results-panel[open]{overflow:auto}.results-head{margin:8px 0 6px}.table-wrap{max-height:100px}#historyChart{height:70px}.chart-legend{display:none}}
+\n@media(max-width:700px){.top{padding:12px 14px}.brand{font-size:10px}nav{gap:8px}nav a{font-size:7px}.status{display:none}.panel{top:auto;bottom:10px;left:10px;width:min(300px,calc(100vw - 20px));max-height:58vh;padding:13px}h1{font-size:17px}.field{margin:9px 0}.actions{margin-top:9px}.btn{padding:8px 6px;font-size:9px}.legend{display:none}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -68,6 +74,19 @@ select,input[type=range]{width:100%}select{background:#0c1429;border:1px solid v
  <div class="note">VR: если устройство поддерживает WebXR immersive-vr, войди в сцену. В шлеме: триггер — пуск/пауза, grip — один шаг. Параметры можно менять до входа в VR. На телефоне/ПК без WebXR кнопка VR будет недоступна.</div>
  <div class="note">Модели — вычислительные демонстрации заданных формул, не экспериментальные измерения природы и не подтверждённые физические прогнозы.</div>
 </aside>
+
+<details class="results-panel" id="resultsPanel" open>
+ <summary><span>LIVE DATA · ТАБЛИЦЫ И ГРАФИКИ</span><span class="live-dot" id="liveIndicator">● LIVE</span></summary>
+ <div class="results-head"><span>СВОДКА РАСЧЁТА</span><span id="sampleCount">— узлов</span></div>
+ <div class="table-wrap"><table class="stats-table" aria-label="Текущая статистика"><tbody>
+  <tr><td>Время модели</td><td id="tableTime">0.00 s</td></tr><tr><td>Минимум Z</td><td id="tableMin">—</td></tr><tr><td>Максимум Z</td><td id="tableMax">—</td></tr><tr><td>Среднее Z</td><td id="tableMean">—</td></tr><tr><td>Среднеквадратичное RMS</td><td id="tableRms">—</td></tr>
+ </tbody></table></div>
+ <div class="results-head"><span>ВЫБРАННЫЕ УЗЛЫ ПОВЕРХНОСТИ</span><span> x · y · z</span></div>
+ <div class="table-wrap" style="max-height:164px"><table aria-label="Таблица координат поверхности"><thead><tr><th>#</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
+ <div class="results-head"><span>ДИНАМИКА ПО ВРЕМЕНИ</span><span>MIN / MEAN / MAX</span></div>
+ <canvas id="historyChart" width="760" height="220" aria-label="График изменения статистики поверхности"></canvas>
+ <div class="chart-legend"><span style="--dot:#73eaff">MIN</span><span style="--dot:#a995ff">MEAN</span><span style="--dot:#ffbd78">MAX</span></div>
+</details>
 <div class="legend">DRAG · ORBIT / SCROLL · ZOOM<br>WEBXR · IMMERSIVE VR WHEN SUPPORTED</div>
 <div id="toast"></div>
 <script type="module">
@@ -115,7 +134,7 @@ let hudTexture = null;
 let hudCanvas = null;
 let hudContext = null;
 let hudPlane = null;
-let hudElapsed = 0;
+let hudElapsed = 0;\nconst history = [];\nlet chartContext = null;
 
 function toast(message) {
   $("toast").textContent = message;
@@ -172,7 +191,59 @@ function drawHud() {
   ctx.fillText("TRIGGER: RUN/PAUSE     GRIP: STEP", 42, 420);
   hudTexture.needsUpdate = true;
 }
-function makeSurface() {
+
+function drawHistoryChart() {
+  const canvas = $("historyChart");
+  if (!canvas) return;
+  const ctx = chartContext || (chartContext = canvas.getContext("2d"));
+  const width = canvas.width, height = canvas.height;
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = "rgba(150,180,220,.16)"; ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) { const y = (height * i) / 5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+  if (history.length < 1) return;
+  const values = history.flatMap(item => [item.min, item.mean, item.max]);
+  let low = Math.min(...values), high = Math.max(...values);
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return;
+  if (Math.abs(high - low) < 1e-9) { low -= 1; high += 1; }
+  const pad = (high - low) * 0.08; low -= pad; high += pad;
+  const lines = [{key:"min",color:"#73eaff"},{key:"mean",color:"#a995ff"},{key:"max",color:"#ffbd78"}];
+  for (const line of lines) {
+    ctx.beginPath(); ctx.strokeStyle = line.color; ctx.lineWidth = 3;
+    history.forEach((item,index) => {
+      const x = history.length === 1 ? width / 2 : index * width / (history.length - 1);
+      const y = height - ((item[line.key] - low) / (high - low)) * (height - 20) - 10;
+      if (index === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+}
+function updateResultTables(sample, stats) {
+  $("tableTime").textContent = simTime.toFixed(2) + " s";
+  $("tableMin").textContent = stats.min.toFixed(4);
+  $("tableMax").textContent = stats.max.toFixed(4);
+  $("tableMean").textContent = stats.mean.toFixed(4);
+  $("tableRms").textContent = stats.rms.toFixed(4);
+  $("sampleCount").textContent = stats.samples.toLocaleString("ru-RU") + " узлов";
+  $("liveIndicator").textContent = running ? "● RUNNING" : "● PAUSED";
+  const body = $("sampleRows");
+  body.replaceChildren();
+  const indexes = [0, Math.floor((sample.side-1)/2), sample.side-1,
+    Math.floor(sample.z.length/2), Math.floor(sample.z.length/2)-Math.floor(sample.side/2),
+    Math.floor(sample.z.length/2)+Math.floor(sample.side/2), sample.z.length-sample.side,
+    sample.z.length-Math.ceil(sample.side/2), sample.z.length-1];
+  [...new Set(indexes)].forEach((index,position) => {
+    const tr = document.createElement("tr");
+    const vals = [String(position+1),sample.x[index].toFixed(2),sample.y[index].toFixed(2),sample.z[index].toFixed(4)];
+    for (const value of vals) { const td=document.createElement("td"); td.textContent=value; tr.append(td); }
+    body.append(tr);
+  });
+  const last = history[history.length-1];
+  if (!last || last.time !== simTime) history.push({time:simTime,min:stats.min,mean:stats.mean,max:stats.max});
+  else Object.assign(last,{min:stats.min,mean:stats.mean,max:stats.max});
+  if (history.length > 120) history.splice(0,history.length-120);
+  drawHistoryChart();
+}
+\nfunction makeSurface() {
   config = readConfig();
   updateLabels();
   const sampled = sampleSurface(config, simTime, 12);
@@ -206,7 +277,7 @@ function makeSurface() {
   if (surface) { scene.remove(surface); surface.geometry.dispose(); surface.material.dispose(); }
   surface = new THREE.Mesh(geometry, material);
   scene.add(surface);
-  const stats = summarizeSurface(sampled);
+  const stats = summarizeSurface(sampled);\n  updateResultTables(sampled, stats);
   $("timeMetric").textContent = simTime.toFixed(2) + " s";
   $("countMetric").textContent = stats.samples.toLocaleString("ru-RU");
   $("minMetric").textContent = stats.min.toFixed(3);
@@ -241,7 +312,7 @@ for (const id of ["model", "amplitude", "wavelength", "frequency", "resolution"]
 }
 $("run").addEventListener("click", () => setRunning(!running));
 $("step").addEventListener("click", () => { setRunning(false); advance(0.05); });
-$("reset").addEventListener("click", () => { simTime = 0; makeSurface(); toast("Время модели сброшено"); });
+$("reset").addEventListener("click", () => { simTime = 0; history.length = 0; makeSurface(); toast("Время модели сброшено"); });
 $("snapshot").addEventListener("click", () => {
   renderer.render(scene, camera);
   const anchor = document.createElement("a");
